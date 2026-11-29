@@ -1,0 +1,60 @@
+---
+description: "Design doc + invariants before non-trivial features"
+alwaysApply: true
+---
+
+# Design-First — Draft the Full Structure Before You Build
+
+**TLDR:** For a non-trivial change, think the whole thing through before the
+first line of implementation code: behavior, invariants, risks, alternatives,
+verification and rollback. Where the repository requires a design doc, write
+`docs/design/<issue-id>.md` before implementation.
+
+Why (CLUB-980): a multi-phase feature designed ticket by ticket hid a wrong
+early platform pick until a codebase inventory exposed it. The operator made
+drafting the full structure up front the norm for all new features and planning.
+
+## When this applies
+
+A change is non-trivial if it adds a database migration; adds a background job,
+scheduled task or webhook; integrates a new external API or vendor; changes 5 or
+more runtime files or about 200 or more runtime lines; or introduces a new
+architectural pattern, framework or multi-phase epic. Skip it for typos,
+comments, single-file refactors and docs; don't manufacture a design doc.
+
+## What "full structure" means
+
+Draft and show the user, before implementation:
+
+1. **The tracking issue** (`issue-workflow`).
+2. **The design:** numbered invariants (INV-N; tests reference them); edge cases
+   (null, idempotency, retries and races, version skew, permissions, dates,
+   external-API surprises); at least two alternatives with real rejection
+   reasons; rollback plan; observability; binary acceptance criteria; and an
+   API-contract delta when a public API changes.
+3. **For an epic, a phased plan:** each phase independently shippable, ordered
+   to retire risk first.
+
+Use the client's read-only planning mode for large or ambiguous work so the
+structure is agreed before files change.
+
+## The discipline
+
+- **Resolve, don't defer.** Make each decision a section forces and write down
+  why; never leave invariants, rollback or alternatives for later or for PR time.
+- **Verify facts before writing them** — CLI flags, API shapes, vendor
+  capabilities and costs (`no-hallucination`).
+- **Reuse the closest existing pattern** (`graphify`, existing code).
+- **Keep the doc living:** link it from the issue and PR; record the final
+  state after merge.
+
+## Audience before integration fixes
+
+Before fixing a failing integration (key, scope, token or hub call), confirm
+(1) who the app is for — its declared `audience` (`staff`, `member` or `public`)
+must match its hub registry entry — and (2) whether that audience needs the
+failing feature at all. If not, delete the feature; never widen a credential,
+issue a key or add a scope to keep it working. Example: CLUB-4944 issued an
+interim privacy key to a staff-only app so member privacy sync would stop
+failing, though staff apps have no member privacy features (design: the hub's
+`docs/design/CLUB-5180.md`).

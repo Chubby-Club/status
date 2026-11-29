@@ -1,0 +1,37 @@
+name: Governance currency
+
+# Read-only: this repository holds no write token. a5box's governance-update workflow
+# opens the rolling governance PR with a token scoped to this repository (CLUB-7189).
+# New releases never change the required minimum automatically.
+on:
+  schedule:
+    - cron: '0 17 * * 1'
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Cancel superseded pull request runs; a running main run is never cancelled.
+concurrency:
+  group: governance-currency-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  governance-currency:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify committed governance artifacts
+        run: node scripts/verify-governance-ci.mjs .
+      - name: Check reviewed governance minimum
+        run: node scripts/governance-currency.mjs . --policy-url https://a5.chubbyclub.com/.well-known/chubby-platform.json

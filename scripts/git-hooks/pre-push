@@ -1,0 +1,9 @@
+#!/bin/sh
+# managed-by: chubby-satellite-template
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
+cd "$REPO_ROOT" || exit 1
+[ -r "$REPO_ROOT/scripts/lib/pre-push.sh" ] || {
+  echo '[pre-push] missing scripts/lib/pre-push.sh — re-sync governance files, then run scripts/install-hooks.sh' >&2
+  exit 1
+}
+exec sh "$REPO_ROOT/scripts/lib/pre-push.sh" "$@"

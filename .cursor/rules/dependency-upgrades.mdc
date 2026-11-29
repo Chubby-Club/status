@@ -1,0 +1,40 @@
+---
+description: "Safe dependency upgrade workflow — changelogs first, one major at a time, lockfile hygiene, post-upgrade smoke"
+alwaysApply: false
+---
+
+# Dependency Upgrades — portable baseline
+
+> Generic kernel (CLUB-2787, finding 14). The transferable workflow for bumping
+> dependencies without breaking the repo or hiding risk in a mega-bump.
+
+## The workflow
+
+1. **Read before you bump.** Fetch the changelog/release notes for the exact
+   version range (`no-hallucination`: primary sources, not memory). Note
+   breaking changes, deprecations, and migration steps BEFORE editing manifests.
+2. **One major at a time.** Never batch multiple major upgrades in one PR; each
+   major gets its own branch, changelog review, and revert point. Minor/patch
+   bumps may batch when they share a blast radius.
+3. **Lockfile hygiene.** Commit the lockfile change produced by the package
+   manager — never hand-edit it, never regenerate the world for a one-line bump.
+   The manifest delta and lockfile delta must tell the same story.
+4. **Post-upgrade smoke.** Run the repo's full preflight (build + tests + lint)
+   locally after the bump; for runtime-visible upgrades (frameworks, DB clients,
+   auth/crypto libs) also exercise one real flow, not just the type-checker.
+5. **Security patches jump the queue.** A CVE fix ships as its own minimal PR
+   the day it's triaged — never bundled with feature work.
+
+## Hard rules
+
+- Auth, crypto, and payment-adjacent dependency changes are danger-zone diffs:
+  escalated review applies regardless of diff size.
+- Pinned versions stay pinned: an upgrade PR changes the pin deliberately;
+  tooling must not float them implicitly.
+- An upgrade that requires app-code changes lands them in the SAME PR as the
+  bump, with tests — a green build on a half-migrated API is not done.
+
+## Related
+
+`no-hallucination` (verify versions/changelogs), `ship-gate` (preflight),
+`testing-standards` (regression coverage), `review-before-ci` (review lanes).

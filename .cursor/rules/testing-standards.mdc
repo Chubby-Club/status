@@ -1,0 +1,39 @@
+---
+description: "Portable testing baseline — deterministic tests, regression test per bug fix, invariant-tagged coverage"
+alwaysApply: false
+---
+
+# Testing Standards — portable baseline
+
+> Generic kernel (CLUB-2787, finding 14). Hub-specific suites, fixtures, and
+> e2e topology stay hub-side; this is the transferable floor every repo assumes.
+
+## The floor
+
+1. **Every bug fix ships a failing-first regression test.** Write the test, watch
+   it fail, then fix. A fix without a test lets the class recur (see
+   `pr-landing-discipline`).
+2. **Tests are deterministic.** No wall-clock sleeps, no order dependence, no
+   live-network calls in unit tests. Time, randomness, and network are injected
+   or faked. A test that flakes is a bug — fix or quarantine it the day it flakes.
+3. **Invariant-tagged coverage.** Tests exercising a design-doc invariant carry
+   an `// INV-N: <label>` comment so coverage audits can find them
+   (`design-first` invariants are test contracts, not prose).
+4. **Test behavior, not implementation.** Assert observable outputs/contracts;
+   don't snapshot internals that refactors legitimately change.
+5. **The suite gates locally before it gates in CI.** Run the repo's test
+   command in the preflight before opening a PR (`ship-gate`); never push to
+   discover failures CI could not have been first to find.
+
+## Scope guidance
+
+- Unit-test pure logic; integration-test seams (DB, queues, external APIs) with
+  fakes or disposable instances; reserve e2e for user-visible flows.
+- New modules ship with tests in the same PR — not a follow-up.
+- Deleting a test requires stating why in the PR body (superseded, moved, or the
+  behavior itself was removed).
+
+## Related
+
+`design-first` (invariants), `ship-gate` (preflight), `pr-landing-discipline`
+(regression test per real bug), `review-before-ci` (reviewers check test depth).

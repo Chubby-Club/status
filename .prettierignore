@@ -1,0 +1,20 @@
+# Prettier skips the paths listed here. The governance installer seeds this file once; after that it
+# is the project's own. The format scripts also read .gitignore, and governance/prettierignore, which
+# the installer keeps listing the files it owns.
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+playwright-report/
+test-results/
+*.min.js
+*.min.css
+*.lock
+package-lock.json
+pnpm-lock.yaml
+
+# Generated files that a check compares byte for byte with their generator's output.
+*.generated.ts
+*.generated.json

@@ -1,0 +1,72 @@
+name: Governance security
+
+# The security checks a pack may ship (governance v91, CLUB-7180, from the CLUB-7156 org audit):
+# scripts/audit-workflow-security.mjs runs actionlint and zizmor over .github/workflows,
+# scripts/audit-migration-rls.mjs requires row level security on every table a migration creates, and
+# scripts/audit-session-fail-closed.mjs (satellite pack) requires member writes to read the session
+# fail-closed. Each ratchets against its own governance/<check>-baseline.json, which the installer writes
+# once: listed findings pass, new ones fail. A check whose baseline is missing only reports, and a check the
+# pack does not ship is skipped, so governance updates keep merging. scripts/install-workflow-linters.sh
+# installs the pinned, checksum-verified linters. scripts/audit-sentry-lazy-client.mjs (satellite pack, CLUB-4938)
+# keeps a lazily loaded Sentry browser SDK out of first-load JS. It has no baseline: it passes by itself in a
+# repository without lib/sentry-lazy, so any finding fails. It too is skipped when the pack does not ship it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: governance-security-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
+        with:
+          python-version: '3.14.7'
+      - name: Install actionlint and zizmor (pinned, checksum-verified)
+        if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
+        run: bash scripts/install-workflow-linters.sh
+      - name: Run the security checks
+        run: |
+          status=0
+          check() {
+            local script="scripts/audit-$1.mjs" baseline="governance/$1-baseline.json"
+            if [ ! -f "$script" ]; then
+              echo "::notice::$script is not installed: this governance pack does not ship it. Nothing to check."
+            elif [ -f "$baseline" ]; then
+              node "$script" || status=1
+            else
+              echo "::warning::$baseline is missing, so $script only reports. The next governance update writes it; or run node $script --write-baseline and commit it."
+              node "$script" || true
+            fi
+          }
+          # A check without a baseline: every finding fails.
+          gate() {
+            local script="scripts/audit-$1.mjs"
+            if [ ! -f "$script" ]; then
+              echo "::notice::$script is not installed: this governance pack does not ship it. Nothing to check."
+            else
+              node "$script" || status=1
+            fi
+          }
+          check workflow-security
+          check migration-rls
+          check session-fail-closed
+          gate sentry-lazy-client
+          exit "$status"

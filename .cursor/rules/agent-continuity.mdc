@@ -1,0 +1,25 @@
+---
+description: "Wait cheaply on CI and fix review findings once"
+alwaysApply: false
+---
+
+# Agent Continuity — wait cheaply, fix once
+
+After a PR is open:
+
+1. Wait on CI with `gh pr checks <N> --watch` (or the repository's watch
+   helper when present). Don't poll unchanged state in a loop.
+2. Triage early review findings once, with the [`ship-gate`](ship-gate.mdc)
+   rubric: P0/P1 → one fix commit; P2 → fix if cheap, otherwise file an issue;
+   nits → skip or file.
+3. Push at most once per review wave. Never stack speculative pushes while CI
+   is running.
+4. CI red after open → read the failure → one fix batch → push once. The same
+   check failing twice goes to the ESCALATION lane (a `deep-fix` agent where
+   configured) instead of a third retry; if it still fails, report it and ask.
+5. Before a long wait, note the branch, PR URL and next action locally so a
+   later session can resume. Posting to an external service needs user
+   authorization.
+
+Every watcher has a stop condition: PR merged, the user pauses, or a
+[`ship-gate`](ship-gate.mdc) stop condition is reached.

@@ -1,0 +1,20 @@
+---
+description: "One independent review before the PR opens; only P0/P1 block"
+alwaysApply: false
+---
+
+# Review Before CI — one review before the PR opens
+
+Get **one** independent read-only review of a non-trivial diff. If the
+repository has a CI reviewer, that is the review (it runs when the PR opens);
+otherwise run the `reviewer` agent (a Cursor or Claude Code subagent, a Codex
+custom agent) before opening the PR, so fixable findings land before the expensive CI run. The rubric (only P0/P1 block) and the
+two-round limit are in [`ship-gate`](ship-gate.mdc).
+
+- Review once, triage once, push once.
+- Optional extra reviewers, such as Bugbot or a second model, are advisory.
+  They never become required.
+- Required CI checks gate the merge; the approval and landing rules are in
+  [`ship-gate`](ship-gate.mdc).
+
+Related: [`ship-gate`](ship-gate.mdc), [`pr-landing-discipline`](pr-landing-discipline.mdc).

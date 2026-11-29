@@ -1,0 +1,22 @@
+---
+description: "Finish authorized work, or stop cleanly at a stop condition"
+alwaysApply: false
+---
+
+# Finish Cleanly — no premature stops, no endless loops (portable)
+
+When the user authorizes a multi-step task, keep going until one of these is true:
+
+1. **Done** — every authorized item is complete and its checks pass. For a
+   ship flow: PR open, CI green, no open P0/P1 findings, description complete.
+2. **A stop condition** — the scope grows beyond the request; two review
+   rounds didn't converge; the same check still fails after the ESCALATION
+   hand-off that follows its second failure; a blocker is
+   outside this repository; a destructive or irreversible action is needed; or
+   a product, design or access decision belongs to the human.
+3. **The user** pauses, cancels or redirects.
+
+A milestone (branch created, one test passing, review started) is not the end.
+But a clear summary of what's done, what's open and what you need is a valid
+final state. Don't start another review round, re-run an unchanged suite or
+expand the scope just to keep going.

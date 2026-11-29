@@ -1,0 +1,6 @@
+{
+  "rules": [
+    "zizmor/secrets-outside-env"
+  ],
+  "counts": {}
+}
