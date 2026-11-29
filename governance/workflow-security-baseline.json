@@ -1,6 +1,32 @@
 {
+  "$comment": "actionlint + zizmor findings per workflow file and rule that predate CLUB-7180. `rules` lists the later rules this baseline gates (CLUB-7184: zizmor/secrets-outside-env). Counts only go down: fix a finding, then run node scripts/audit-workflow-security.mjs --write-baseline.",
   "rules": [
     "zizmor/secrets-outside-env"
   ],
-  "counts": {}
+  "counts": {
+    ".github/workflows/graphs.yml::zizmor/artipacked": 1,
+    ".github/workflows/graphs.yml::zizmor/github-app": 1,
+    ".github/workflows/graphs.yml::zizmor/secrets-outside-env": 3,
+    ".github/workflows/response-time.yml::zizmor/artipacked": 1,
+    ".github/workflows/response-time.yml::zizmor/github-app": 1,
+    ".github/workflows/response-time.yml::zizmor/secrets-outside-env": 95,
+    ".github/workflows/setup.yml::zizmor/artipacked": 1,
+    ".github/workflows/setup.yml::zizmor/github-app": 1,
+    ".github/workflows/setup.yml::zizmor/secrets-outside-env": 101,
+    ".github/workflows/site.yml::zizmor/artipacked": 1,
+    ".github/workflows/site.yml::zizmor/github-app": 1,
+    ".github/workflows/site.yml::zizmor/secrets-outside-env": 4,
+    ".github/workflows/summary.yml::zizmor/artipacked": 1,
+    ".github/workflows/summary.yml::zizmor/github-app": 1,
+    ".github/workflows/summary.yml::zizmor/secrets-outside-env": 3,
+    ".github/workflows/update-template.yml::zizmor/artipacked": 1,
+    ".github/workflows/update-template.yml::zizmor/github-app": 1,
+    ".github/workflows/update-template.yml::zizmor/secrets-outside-env": 3,
+    ".github/workflows/updates.yml::zizmor/artipacked": 1,
+    ".github/workflows/updates.yml::zizmor/github-app": 1,
+    ".github/workflows/updates.yml::zizmor/secrets-outside-env": 3,
+    ".github/workflows/uptime.yml::zizmor/artipacked": 1,
+    ".github/workflows/uptime.yml::zizmor/github-app": 1,
+    ".github/workflows/uptime.yml::zizmor/secrets-outside-env": 95
+  }
 }
