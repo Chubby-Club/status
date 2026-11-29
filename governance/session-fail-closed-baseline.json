@@ -1,0 +1,4 @@
+{
+  "$comment": "Write handlers that read the session fail-open, recorded when this check was installed. Only shrinks: switch the write to the fail-closed reader, then run node scripts/audit-session-fail-closed.mjs --write-baseline.",
+  "handlers": []
+}

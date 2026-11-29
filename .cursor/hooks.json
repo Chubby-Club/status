@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeMCPExecution": [
+      {
+        "command": "node scripts/agent-hooks/snapshot-guard.mjs",
+        "failClosed": true,
+        "timeout": 5
+      }
+    ]
+  }
+}

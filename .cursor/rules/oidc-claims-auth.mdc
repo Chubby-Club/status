@@ -1,0 +1,42 @@
+---
+description: "OIDC claims are UI hints; the hub enforces authz live"
+alwaysApply: false
+---
+
+# OIDC Claims & Authz — Claims Are Hints, the Hub Decides (portable)
+
+> Generic version for satellites using "Sign in with <Platform>". OIDC claims tell
+> your app *who* a member is and *what to render* — they are **never** the
+> authorization decision. Every privileged action is re-checked **live,
+> server-side, at the hub**.
+
+## The iron rules
+
+1. **Claim = hint (render). Hub = decision (enforce).** Never gate a privileged
+   action on an OIDC claim alone — claims are point-in-time snapshots. Re-check
+   the real entitlement live against hub state at call time.
+
+2. **The ID token stays minimal (`sub` only).** Profile/membership claims belong
+   in `/userinfo` for granted scopes only. Do not put profile data in the ID token.
+
+3. **New claims nest under `membership`.** Do not add new top-level claim names
+   without an IdP engine change. Add fields to the shared `membership` object so
+   satellites can map them with `@<ORG>/shell/membership`.
+
+4. **Satellite session cookies carry display hints only.** Your signed session may
+   cache tier/points for the status strip — authorization for writes still goes
+   through the hub API with the member's `sub` (and, when enabled, a verified ID
+   token header).
+
+## Adding a claim (satellite side)
+
+1. Ensure the hub IdP releases the field under `membership` for your scope.
+2. Map with `membershipFromClaims()` from `@<ORG>/shell/membership` — do not
+   fork local mappers.
+3. For UI-only hints (marketing roles, staff view toggles), treat claims as
+   **hints**; the hub re-checks on every privileged API call.
+
+## Adding a claim (hub side — escalate)
+
+Hub engineers own `claims.ts`, scope grants, and parity tests. Satellites must not
+patch the IdP or hub schema to simulate a claim locally.

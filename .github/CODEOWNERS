@@ -1,0 +1,6 @@
+# Default owner for every path. The review ruleset requires one approving
+# review from this team on developer PRs; the team is a bypass actor so an
+# admin-authored PR merges once required checks are green. GitHub never
+# counts an author's own approval — never add a required-approval count
+# without that bypass (CLUB-1016).
+* @Chubby-Club/admins

@@ -1,0 +1,21 @@
+title = "Chubby Club governance secret scan"
+
+# CLUB-7161: installed and owned by governance (cursor-agent-starter); edit it there, not here. The Secret scan
+# workflow (.github/workflows/secret-scan.yml) reads it. A finding triaged as no credential goes into this
+# repository's own .gitleaksignore by fingerprint, never here.
+
+[extend]
+useDefault = true
+
+# governance/INSTALLATION.json records the SHA-256 of every governed file. Installers before CLUB-8157 wrote each as
+# bare hex, which generic-api-key or sentry-access-token reads as a token when the path names credentials, secrets
+# or sentry, so the history scan would report every such digest. This allows only a line that is exactly one
+# "<path>": "<64 lowercase hex>" pair in that one file, and only for those two rules: any other value, file or
+# rule still reports. It replaces the per-version digest lists repositories kept (CLUB-4295, CLUB-8157).
+[[allowlists]]
+description = "Governance content digests in governance/INSTALLATION.json"
+targetRules = ["generic-api-key", "sentry-access-token"]
+condition = "AND"
+paths = ['''^governance/INSTALLATION\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[^"\s]+": "[0-9a-f]{64}",?\s*$''']
