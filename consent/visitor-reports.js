@@ -140,7 +140,6 @@
     script.src = TRACKER.src
     script.integrity = TRACKER.integrity
     script.crossOrigin = 'anonymous'
-    script.defer = true
     script.setAttribute('data-site-id', TRACKER.siteId)
     script.setAttribute('data-consent-key', CONSENT_KEY)
     script.setAttribute('data-consent-granted', 'true')
@@ -158,7 +157,15 @@
   function save(allowMeasurement) {
     if (!allowMeasurement) {
       withdraw()
-      write(CONSENT_KEY, 'declined')
+      if (!write(CONSENT_KEY, 'declined')) {
+        // Best effort: never leave a readable acceptance behind.
+        var storage = store()
+        try {
+          if (storage) storage.removeItem(CONSENT_KEY)
+        } catch (error) {
+          // Nothing more to do: the attribute already denies this page.
+        }
+      }
       write(SAVED_AT_KEY, String(Date.now()))
       return true
     }
@@ -286,12 +293,16 @@
     return node
   }
 
+  /** Pads the page and its scroll target by the banner's height, so it never covers a focused control. */
   function setClearance() {
+    var style = document.documentElement.style
     if (!banner) {
-      document.documentElement.style.removeProperty('--ck-consent-clearance')
+      style.removeProperty('--ck-consent-clearance')
+      style.removeProperty('scroll-padding-bottom')
       return
     }
-    document.documentElement.style.setProperty('--ck-consent-clearance', banner.offsetHeight + 'px')
+    style.setProperty('--ck-consent-clearance', banner.offsetHeight + 'px')
+    style.setProperty('scroll-padding-bottom', banner.offsetHeight + 'px')
   }
 
   var sizeWatcher = null
@@ -319,11 +330,15 @@
     returnFocus = null
   }
 
+  /** The live region stays in the page from the start, so screen readers announce what is put in it. */
+  function addLiveRegion() {
+    if (live) return
+    live = element('div', { class: 'cc-consent-live', role: 'status', 'aria-live': 'polite' })
+    document.body.appendChild(live)
+  }
+
   function saved() {
-    if (!live) {
-      live = element('div', { class: 'cc-consent-live', role: 'status', 'aria-live': 'polite' })
-      document.body.appendChild(live)
-    }
+    addLiveRegion()
     live.textContent = COPY.saved
     window.setTimeout(function () {
       if (live) live.textContent = ''
@@ -468,6 +483,7 @@
   }
 
   function start() {
+    addLiveRegion()
     var choice = storedChoice()
     // The banner waits for its styles, so it never shows unstyled.
     addStylesheet(function () {

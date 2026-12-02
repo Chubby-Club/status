@@ -169,6 +169,12 @@ html.cc-consent-open body {
   font-size: 1rem;
 }
 
+/* Hidden only visually when empty, so the region stays in the accessibility tree. */
 .cc-consent-live:empty {
-  display: none;
+  padding: 0;
+  border: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
