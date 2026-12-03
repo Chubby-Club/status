@@ -66,7 +66,7 @@
     ".github/workflows/governance-readme.yml": "sha256:32baad6ae4488fc6099c7e69958f4924677c0f01e79b067cdf0f4c1d3fa9e319",
     ".github/workflows/governance-security.yml": "sha256:c98536c3fd7787454f12f24383bd627a2ac2b59b9aaefeb997272ec7e6ba8e31",
     ".github/workflows/governance-sync.yml": "sha256:dc29b1124370313d1e2151fd97bd5128fd221cb9a686c3a8f14768bb181113d4",
-    ".github/workflows/secret-scan.yml": "sha256:da8cd62af319ffdeb71d8064404020adafb6b6b2b1b038b5e79eba3f64bd7c28",
+    ".github/workflows/secret-scan.yml": "sha256:87705111866134005d70d54e06d266eb0b7f3bcae154e3dec4b66f9b63561d99",
     ".gitleaks.toml": "sha256:83874d5990c039076ad2eb064359dbbb56c2099b3542f58c4303d81113c30b9c",
     "docs/AGENTS_REFERENCE.md": "sha256:d9b69667fe3e478f8a51c33a598d83f62d3dbf5512ce7053dca35b883802f082",
     "docs/GOVERNANCE_AGENTS.md": "sha256:d51e75f36e2f9a179077bfdd0b4ea5b18fa9cbb85db5963e5820d52f2576c2af",
@@ -126,7 +126,7 @@
     "scripts/prettier-sync-pr.mjs": "sha256:94a057d67379403b6e92ebe807b46927eefbb974d7eaf3c75e7f71ebe7cf4e62",
     "scripts/readme-sync.mjs": "sha256:14021af5229a7719e7662c2c4910a5b6b5ca717e9f1a11cde2710828531b34b7",
     "scripts/satellite-preflight.mjs": "sha256:ba90373cfc5a86f01ca53dc7620f7502a4eca6b95d75735f168ac8e5fab9f54b",
-    "scripts/secret-scan-report.mjs": "sha256:8ec7dd25e610411dca9f96b1dfa152bb89af442dea43b6f052c3bee88551acb5",
+    "scripts/secret-scan-report.mjs": "sha256:0354843713568ac8638ab218cce530c4fa50bb7c6c3fd9fddb6b8b380eca2bd0",
     "scripts/verify-governance-ci.mjs": "sha256:7516f9046cbd3841e538c97172579cd4f70c1c2e0002f5c873f5dcd2e84fbc95",
     "scripts/verify-managed-install.mjs": "sha256:8060ec5c496018918e90c1cb62c8bc5c4ee9eed8b6f42286877ea317fcb89abb"
   },

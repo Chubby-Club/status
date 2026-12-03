@@ -13,8 +13,11 @@
  *
  * Env: LINEAR_API_KEY, GITHUB_REPOSITORY, GITHUB_RUN_URL. The Linear team is the install's issue prefix
  * (governance/SOURCE `issue_prefix=`, CLUB by default). A new issue goes into the team's project named by
- * governance/SOURCE `linear_project=`, or else the one named after the repository (CLUB-9466); with no such project
- * `file` fails rather than leave the issue outside every project.
+ * governance/SOURCE `linear_project=`, or else the one named after the repository (CLUB-9466). Without a
+ * `linear_project=` line and without a project of the repository's name, it goes into the hub's project (`a5box`)
+ * with a workflow warning naming the fix (req-15486: a5-pnl and other installs have no project of their own). A
+ * `linear_project=` naming no project, or a name matching several, fails rather than leave the issue outside every
+ * project.
  *
  * Without LINEAR_API_KEY, `file` writes a workflow warning naming the run (`resolve` a notice) and exits 0: most repositories
  * hold no copy and get no new one (CLUB-8743), and keyless filing through the hub is CLUB-8677. The workflow's last
@@ -26,6 +29,8 @@ import { fileURLToPath } from 'node:url'
 const LINEAR = 'https://api.linear.app/graphql'
 const OPEN = ['triage', 'backlog', 'unstarted', 'started']
 const ROWS = 200
+/** The project a new issue goes into when the repository has neither a `linear_project=` line nor a same-named project. */
+export const FALLBACK_PROJECT = 'a5box'
 
 /** The marker that starts this repository's issue description. */
 export const marker = (repository) => `<!-- governance-secret-scan:${repository} -->`
@@ -91,6 +96,14 @@ export function projectName(
   return name
 }
 
+/** Whether the install names its project with a non-empty `linear_project=` line. */
+export function namesProject(
+  source = existsSync('governance/SOURCE') ? readFileSync('governance/SOURCE', 'utf8') : ''
+) {
+  const line = source.split(/\r?\n/).find((l) => l.startsWith('linear_project='))
+  return Boolean(line?.slice('linear_project='.length).trim())
+}
+
 export async function graphql(apiKey, query, variables, fetchImpl = fetch) {
   const res = await fetchImpl(LINEAR, {
     method: 'POST',
@@ -110,19 +123,36 @@ async function findTeam(api, key) {
   return id
 }
 
-/** The id of the one project of this team with this name (any case); fails closed when there is none or several. */
-async function findProject(api, team, name) {
+/** The projects of this team with this name (any case). */
+async function teamProjects(api, team, name) {
   const data = await api(
     `query ($name: String!) { projects(filter: { name: { eqIgnoreCase: $name } }, first: 50) { nodes { id name teams { nodes { id } } } } }`,
     { name }
   )
-  const matches = (data?.projects?.nodes ?? []).filter((p) => p?.teams?.nodes?.some((t) => t?.id === team))
-  if (matches.length !== 1)
+  return (data?.projects?.nodes ?? []).filter((p) => p?.teams?.nodes?.some((t) => t?.id === team))
+}
+
+const HINT = "name this repository's project with linear_project= in governance/SOURCE"
+
+/**
+ * The id of the one team project named `name`, or, when there is none and `fallback` is set, of the one named
+ * `fallback` (reported through `warn`). Fails closed when the name it settles on matches no project or several.
+ */
+async function findProject(api, team, name, fallback, warn) {
+  const matches = await teamProjects(api, team, name)
+  if (matches.length === 1) return matches[0].id
+  if (matches.length) throw new Error(`more than one Linear project named ${name} in the team; ${HINT}`)
+  if (!fallback || fallback.toLowerCase() === name.toLowerCase())
+    throw new Error(`no Linear project named ${name} in the team; ${HINT}`)
+  const fallbacks = await teamProjects(api, team, fallback)
+  if (fallbacks.length !== 1)
     throw new Error(
-      `${matches.length ? 'more than one' : 'no'} Linear project named ${name} in the team; ` +
-        "name this repository's project with linear_project= in governance/SOURCE"
+      `no Linear project named ${name} in the team, and ${fallbacks.length ? 'more than one' : 'none'} named ${fallback}; ${HINT}`
     )
-  return matches[0].id
+  warn(
+    `::warning title=Secret scan Linear project::No Linear project named ${name} in the team, so the issue goes into ${fallback}. To file it elsewhere, ${HINT}.`
+  )
+  return fallbacks[0].id
 }
 
 async function openIssues(api, team, fingerprint) {
@@ -143,8 +173,22 @@ const comment = (api, issueId, body) =>
     input: { issueId, body },
   })
 
-/** Comment on this repository's open issue, or file one. Returns { action, identifier, url }. */
-export async function fileIssue(api, { repository, report, runUrl, key, project = projectName(repository) }) {
+/**
+ * Comment on this repository's open issue, or file one. Returns { action, identifier, url }. `fallback` is the project
+ * a new issue goes into when `project` names none: the hub's, unless the install names its project itself.
+ */
+export async function fileIssue(
+  api,
+  {
+    repository,
+    report,
+    runUrl,
+    key,
+    project = projectName(repository),
+    fallback = namesProject() ? '' : FALLBACK_PROJECT,
+    warn = (line) => console.error(line),
+  }
+) {
   const fingerprint = marker(repository)
   const team = await findTeam(api, key)
   const body = `${report}\nWorkflow run: ${runUrl}\n`
@@ -153,7 +197,7 @@ export async function fileIssue(api, { repository, report, runUrl, key, project 
     await comment(api, open.id, body)
     return { action: 'commented', identifier: open.identifier, url: open.url }
   }
-  const projectUuid = await findProject(api, team, project)
+  const projectUuid = await findProject(api, team, project, fallback, warn)
   const date = new Date().toISOString().slice(0, 10)
   const data = await api(
     `mutation ($input: IssueCreateInput!) { issueCreate(input: $input) { issue { identifier url } } }`,
