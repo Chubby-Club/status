@@ -14,9 +14,15 @@
 # * More by Anand Chowdhary: https://anandchowdhary.com
 
 
+# Hand-maintained (CLUB-8944): Update Template CI and Setup CI are disabled, so
+# Upptime no longer regenerates this file. Upptime has no setting to limit the
+# branch, so it is limited here: only master publishes to gh-pages, which serves
+# status.chubbyclub.com. Before this, a push to assets/ on any branch deployed.
 name: Static Site CI
 on:
   push:
+    branches:
+      - master
     paths:
       - "assets/**"
   schedule:
@@ -34,7 +40,8 @@ jobs:
   release:
     name: Build and deploy site
     runs-on: ubuntu-latest
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    # A manual run picks its branch, so the job checks the ref too.
+    if: "github.ref == 'refs/heads/master' && !contains(github.event.head_commit.message, '[skip ci]')"
     env:
       GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
     steps:
