@@ -1,0 +1,86 @@
+---
+description: "Ship pipeline — checks, one review, open PR, land; only P0/P1 block; at most two review rounds"
+alwaysApply: false
+---
+
+# Ship Gate — the portable ship pipeline
+
+> Shared by Cursor, Codex and Claude Code. `AGENTS.md` carries the same gate in short form;
+> this rule adds the review rubric, the PR contract and the landing lanes.
+
+## The pipeline (every non-trivial change)
+
+| # | Step | Action |
+|---|------|--------|
+| 1 | Issue + branch | One tracking issue and one branch from the default branch |
+| 2 | Implement | Small, on-scope diffs; file side discoveries as new issues |
+| 3 | Checks + PR body | Run lint/types/tests for the changed area (`node scripts/satellite-preflight.mjs` when present). Scaffold the PR body from the template |
+| 4 | One review | One independent read-only review: the repository's CI reviewer if it has one (it runs on the PR after step 5), otherwise `reviewer` (a Cursor or Claude Code subagent, a Codex custom agent) before opening. Extra reviewers are optional and never become required |
+| 5 | Open PR | Template-conformant body; push once |
+| 6 | Land | Triage CI findings once; land through the lane below |
+
+Doc/rules-only diffs may skip step 4.
+
+## Review rubric and limits
+
+- Findings must be verified, with file:line and a concrete failure scenario.
+- **P0/P1 (critical)** — security, data loss, broken build or production path, or a correctness bug in changed behavior (including a missing test for such a path) → **REQUEST_CHANGES**.
+- **P2 (warning)** — real but minor → **APPROVE_WITH_NITS**. Fix now if cheap; otherwise file an issue.
+- **P3 (nit)** never blocks and is not fixed in this PR.
+- **At most two review rounds.** Round two reviews only the fix commit(s). Rebasing or merging the default branch never invalidates a review. P0/P1 still open after round two → stop and ask the human.
+- The PR description, the review and CI results are the record. No stamps, packets, receipts, hashes or evidence files.
+- Required CI checks and independent code review remain required; formal GitHub approval applies only where the author policy requires it (see the landing roles below).
+
+## PR contract (required on every non-trivial PR)
+
+PR bodies must include these sections with headers **verbatim** (character-for-character):
+
+| Section | Requirement |
+|---------|-------------|
+| `## Summary` | What changed and why |
+| `## Edge cases enumerated` | ≥3 bullets **or** `N/A — <reason>` |
+| `## Live verification` | How you verified the change |
+| `## Rollback notes` | How to revert safely |
+
+Additional rules:
+
+- **Size:** soft warn at 400 changed lines; hard fail at 1500 (or `[large-pr]` / `[skip-pr-size]` override in a commit message).
+- **`fix:` commits:** every `fix:` commit needs `[class:NAME]` from your bug taxonomy (`[skip-fix-class]` for cosmetic-only).
+- **Issue reference:** every non-trivial commit needs a tracking issue reference (`Closes CLUB-XX` preferred, or `[skip-chu]` for trivial).
+- **ESLint caps:** complexity ≤ 25; keep `react-hooks/exhaustive-deps` clean; no `setState` inside `useEffect` for derived state.
+- **Land:** when required CI is green and review has no open P0/P1 finding, follow the lane below. Do not push-fix chains.
+
+## Branch protection and landing
+
+Formal GitHub approval, independent code review/CI and landing authority are separate.
+Fleet/admin-authored PRs need no formal GitHub approval. Required checks and
+independent review still follow this repository's qualification profile.
+Developer PRs need one human admin approval unless an existing configured waiver
+applies; the coordinator evaluates trusted-author (`[landing] trusted_authors`,
+treated like admins) and canonical agent-review (`agent_review_counts`: the
+canonical owner agent's eligible `ready_to_land` counts as the approval)
+waivers, plus the configured dependency-bot policy. Never invent an approval or
+report another owner's review as your own.
+
+In coordinator-managed repositories, the canonical owner triages once and reports
+`ready_to_land` for the exact head. The coordinator adds `mergequeue` only for the
+hub, then Aviator merges; it squash-merges other managed repositories through
+GitHub-native landing. **The manual-review exception** is the coordinator's own
+repository and configured `review_repos`: the service neither updates nor merges
+those PRs. The operator or an existing Claude Code session independently reviews
+and manually lands them. This is not an extra formal Admins approving review.
+Agents do not apply labels or merge directly. Preserve required checks, actual
+review findings, repository-specific gates and every operator hold.
+
+The hub queue is hub-only; never add queue configuration to another repository. Existing branch protections remain unchanged by this guidance.
+
+## Timing rules
+
+- Batch the fixes for one review round into one commit.
+- Don't open a PR into a known-red gate, and don't push again while the previous push's CI is still running.
+- CI is the source of truth for the full suite. Don't re-run a full local suite after an unchanged successful run.
+
+## Related rules
+
+- [`pr-landing-discipline`](pr-landing-discipline.mdc) — converge, don't loop
+- [`project-orchestration`](project-orchestration.mdc) — model roles and tool routing

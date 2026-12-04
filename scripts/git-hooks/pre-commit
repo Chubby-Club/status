@@ -1,0 +1,4 @@
+#!/bin/sh
+# CLUB-5405: format the staged JS/TS code files with Prettier. The governance pack publishes it (CLUB-5411).
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
+exec node "$REPO_ROOT/scripts/git-hooks/pre-commit-format.mjs" "$@"

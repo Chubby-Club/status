@@ -1,0 +1,5 @@
+#!/bin/sh
+# managed-by: chubby-satellite-template
+# Thin launcher — resolves repo root so installed .git/hooks/commit-msg works.
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
+exec node "$REPO_ROOT/scripts/git-hooks/commit-msg.mjs" "$@"

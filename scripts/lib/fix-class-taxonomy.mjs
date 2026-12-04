@@ -1,0 +1,20 @@
+/** Accepted bug classes; update taxonomy documentation in the same reviewed PR. */
+export const KNOWN_CLASSES = Object.freeze([
+  'nullhandling',
+  'sentinel',
+  'parity',
+  'accuracy',
+  'replay',
+  'race',
+  'external',
+  'env',
+  'ui',
+  'perf',
+  'security',
+  'cosmetic',
+  'config_drift',
+  'calculation',
+  'verification',
+  'interface',
+  'data_selection',
+])

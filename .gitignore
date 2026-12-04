@@ -1,0 +1,5 @@
+.cursor/hook-log.jsonl
+.cursor/hook-log.jsonl.old
+.cursor/.snapshot-tokens.jsonl
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,53 @@
+---
+description: "One issue per feature branch — check branch name before every commit"
+alwaysApply: false
+---
+
+
+# Branch Discipline — One Issue, One Branch
+
+**TLDR**: Before `git commit`, run `git branch --show-current`. If the branch name encodes `club-NNN`, every `Closes CLUB-XXX` in the commit message must use the **same** issue number. Never commit unrelated work onto someone else's in-flight branch.
+
+## Agent workflow (mandatory)
+
+1. **At task start** — create the Linear issue, then create a branch from latest `main`:
+   ```
+   git checkout main && git pull
+   git checkout -b <name>/club-<NN>-<short-slug>
+   ```
+   Example: `name/club-1015-linear-branchname` for CLUB-1015.
+
+2. **Before every commit** — verify:
+   - Current branch matches the issue you're closing (`club-1015` branch → `Closes CLUB-1015`).
+   - If you're on the wrong branch, **stop** — `git stash`, checkout/create the correct branch, cherry-pick or re-apply.
+
+3. **Never** append a fix for issue B onto a branch/PR already open for issue A. Open a second branch + PR instead.
+
+## Mechanical enforcement
+
+Two layers — per-commit and per-push:
+
+1. **commit-msg** (`scripts/git-hooks/commit-msg` → `scripts/lib/commit-branch-club-parity.mjs`):
+   - Branch `*/club-1016-*` + `Closes CLUB-1015` → **rejected**.
+   - Bare `[CLUB-1015]` (no closing magic word) → allowed for mid-work.
+   - `[skip-branch-club-parity]` → escape hatch for intentional bundled EPIC closes only.
+
+2. **pre-push foreign-commit guard** (CLUB-1026 — `scripts/git-hooks/pre-push` → `scripts/pre-push-foreign-commit-guard.mjs`):
+   on a `*/club-NNN-*` branch, scans `origin/main..HEAD` and rejects the push if ANY
+   commit in the range closes a different CLUB id. Catches commits **inherited from a
+   dirty fork point** (branching off a HEAD that already carried another issue's
+   commit) — which the per-commit layer structurally cannot see. Same
+   `[skip-branch-club-parity]` escape per commit; stacked-branch pushes that
+   intentionally carry a parent PR's commits mark those commits with the same escape
+   or wait for the parent PR to merge and rebase. Bypassing the hook with
+   `--no-verify` needs the operator's explicit authorization.
+
+## Origin incidents
+
+- CLUB-1015 Sentry fix was committed onto `name/club-1016-doc-admin-merge` because the agent did not check the current branch before committing. Fixed by splitting the commit and adding this rule + the commit-msg hook.
+- PR #79 (CLUB-1022 steward) carried an unrelated 1,400-line DatePicker feat (CLUB-1021) inherited from a dirty fork point, tripping `audit-pr-size`. The commit-msg layer couldn't catch it; the pre-push range scan (CLUB-1026) closes that hole.
+
+## Related
+
+- The issue lifecycle: `linear-workflow` in the hub; repositories with the governance pack use `issue-workflow`
+- The team PR flow: the hub's `CONTRIBUTING.md` (CLUB-1016)
