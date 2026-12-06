@@ -1,0 +1,27 @@
+---
+description: "Graph-first lookups before grep/file reads when a knowledge graph exists"
+alwaysApply: true
+---
+
+# Graphify — Graph-First (portable)
+
+> Generic version of the hub's rule. Build your own graph with `graphify update .`.
+
+Before Grep, Glob, semantic search or reading source files, run a `graphify`
+query when you need: where X is defined or used; what calls X or what X depends
+on; how a flow works; which files a multi-file change affects; what is upstream
+or downstream of a failing function; or an unfamiliar module before editing it.
+A query costs 50–800 tokens; reading files for the same answer costs 5,000–50,000.
+
+```bash
+graphify query "<question>" --budget 800   # BFS traversal seeded by your question
+graphify explain "<SymbolName>"            # one symbol: location + all call/import edges
+graphify path "<A>" "<B>"                  # shortest path through the call graph
+```
+
+Read `graphify-out/GRAPH_REPORT.md` only when you don't yet know which symbol to
+query. Never read `graphify-out/graph.json` directly (large); use the CLI.
+
+Self-check: 3+ source-file reads in such a task without a graph query → stop and
+query. The graph rebuilds on commit (post-commit hook); `graphify update .`
+indexes uncommitted changes; install with `pip install graphifyy` (double `y`).

@@ -1,0 +1,32 @@
+name: Governance format
+
+# Prettier over the governance format policy (scripts/lib/format-policy.json, CLUB-5411). Until
+# package.json records the adoption (node scripts/format-adopt.mjs) this only reports, so governance
+# updates keep merging; after it, unformatted code fails. It needs no installed dependencies.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: governance-format-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the format
+        run: node scripts/format-repo.mjs --ci

@@ -1,0 +1,38 @@
+name: Governance docs
+
+# scripts/docs-check.mjs (governance v90, CLUB-7045) reports dead relative links and anchors, npm
+# scripts no package.json defines, and docs that say whether config is set today. Findings listed in
+# governance/docs-check-baseline.json pass; new ones fail, and so do listed ones that are fixed. A pack
+# without the script only reports, so governance updates keep merging. It needs no installed dependencies.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: governance-docs-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the docs
+        run: |
+          if [ ! -f scripts/docs-check.mjs ]; then
+            echo "::notice::scripts/docs-check.mjs is not installed: this governance pack predates the docs check (v90). Nothing to check."
+            exit 0
+          fi
+          node scripts/docs-check.mjs

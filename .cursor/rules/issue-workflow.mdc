@@ -1,0 +1,50 @@
+---
+description: "Issue tracking workflow for non-trivial work"
+alwaysApply: false
+---
+
+# Issue Workflow — Issue-First, Close via Commit (portable)
+
+> Generic version of the hub's issue-tracker workflow, stripped of hub-specific
+> team/project ids and automation scripts. The transferable discipline:
+
+## Issue-first
+
+For any non-trivial work (a feature, bug fix, refactor, or anything touching 2+
+files), create a tracking issue **before** writing code. Capture the problem and
+the intended approach; refine the approach on the issue once you've investigated.
+
+For genuinely trivial changes (typo, comment-only, doc-only), skip the issue and
+mark the commit as exempt per your repo's convention.
+
+## One issue, one branch
+
+Create a branch per issue from the latest default branch. Before every commit,
+confirm the branch matches the issue you're closing. Never append a fix for issue
+B onto a branch already open for issue A — open a second branch + PR.
+
+## Close via commit magic words
+
+Reference the issue in the commit message with a closing magic word
+(`Closes <ISSUE-ID>`) so your tracker's automation transitions it on merge.
+Use a bare reference (`[<ISSUE-ID>]`) for mid-work commits that intentionally
+leave the issue open.
+
+## Side discoveries
+
+If you find an unrelated bug or tech-debt while working, file a **separate**
+backlog issue rather than bundling it into the current work, and tell the
+operator the new id.
+
+## Deferred scope
+
+When you defer a finding, file it as a backlog issue (or comment on an existing
+one) with a one-line rationale, and tell the operator the new id. No extra
+review is needed to file a ticket. Don't let deferred items live only in chat.
+
+## Issue conventions
+
+- **Titles:** imperative, ≤80 chars (`Fix:`, `Add:`, `Refactor:` prefixes help)
+- **Priority:** use your tracker's scale; default new bugs to medium unless production-impacting
+- **Labels:** `Bug` for defects; feature labels per your team convention
+- **Commits:** `Closes <ISSUE-ID>` on the final commit; `[<ISSUE-ID>]` for WIP commits that leave the issue open

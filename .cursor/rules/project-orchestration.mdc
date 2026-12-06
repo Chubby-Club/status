@@ -1,0 +1,53 @@
+---
+description: "Model roles and tool-routing skeleton for satellite repos"
+alwaysApply: true
+---
+
+# Project Orchestration — portable agent routing
+
+> Always-on tool-routing skeleton (CLUB-2787). `AGENTS.md` and `docs/STANDARDS.md`
+> own the coding standards.
+
+## Cursor model registry (v43 matrix, CLUB-2961; Opus default since CLUB-4769)
+
+These pins apply only to Cursor model selection and Cursor subagents; this file
+is their single source of truth, and other rules name roles, not slugs. Codex
+and Claude Code sessions keep the model the operator chose.
+
+| Role | Cursor slug |
+|------|-------------|
+| PLANNING (design docs only) | `claude-opus-5-thinking-high` |
+| DESIGN (UI/UX spec; never implements) | `kimi-k3-max` |
+| IMPLEMENTATION — bounded, well-specified (never danger-zone) | `cursor-grok-4.6-xhigh-fast` |
+| IMPLEMENTATION-COMPLEX — ambiguous / architectural / danger-zone-adjacent | `claude-opus-5-thinking-high` |
+| IMPLEMENTATION-MECH — mechanical (bumps, renames, config) + polish | `composer-2.5-fast` |
+| AUDIT — `reviewer` | `claude-opus-5-thinking-high` |
+| REVIEW-2 — optional second opinion | `gpt-5.6-sol-medium` |
+| ESCALATION — only after the default lane failed the same check twice | `claude-fable-5-1-thinking-high` |
+| REVIEW-GROK — replaces AUDIT when Opus or Fable implemented the diff | `cursor-grok-4.5-high-fast` |
+| SECURITY — danger-zone escalation review + adjudication | `claude-opus-5-thinking-high` |
+| DEBUG — `debugger` subagent, ops/terminal work | `gpt-5.6-sol-medium` |
+| MARATHON — multi-day refactors/cutovers | `kimi-k3-max` |
+
+**Family separation:** prefer a reviewer from a different model family than the
+implementer: Grok or Composer implements → AUDIT; Opus or Fable implements →
+REVIEW-GROK (or REVIEW-2). The `reviewer` applies one contract to every change;
+SECURITY is an optional escalation for danger-zone changes, which still need
+human code-owner approval.
+
+**Retired (do not pin):** `gpt-5.6-terra-*`, retired Fable 5.0 slugs
+(`claude-fable-5-thinking-*`) and Fable `low` efforts. Pin Fable 5.1 only as
+ESCALATION (see Cost discipline in `AGENTS.md`), never as a default role, helper
+or subagent model. Grok IMPLEMENTATION is excluded from danger-zone diffs; the read-only REVIEW-GROK role may review them using the `reviewer` contract, with the optional SECURITY escalation, as in the hub model registry.
+
+**CI vs Cursor:** the hub's headless CI review uses Anthropic API ids
+server-side; never use them as `Task` pins.
+
+## Tool decision table
+
+Find where X is defined → knowledge graph first (`graphify`). Pre-PR review →
+one reviewer per the family separation above (+ optional Bugbot). Multi-system
+bug → `debugger`. Production errors → error-tracker MCP first. New
+MCP/skill/rule → `tool-registration`. DB work → your DB workflow, never the hub
+database (`hub-contracts`). Read adjacent files before editing; import shared
+constants, no hardcoding; update loading/skeleton pairs together.

@@ -1,0 +1,32 @@
+name: Governance README
+
+# The generated blocks in README.md (between readme-sync markers, CLUB-6424) must match the
+# repository's own files: scripts/readme-sync.mjs rebuilds them, this job checks them. A README
+# without markers only reports, so governance updates keep merging. It needs no installed dependencies.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: governance-readme-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the README's generated blocks
+        run: node scripts/readme-sync.mjs --check

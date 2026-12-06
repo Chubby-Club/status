@@ -1,0 +1,5 @@
+{
+  "prettier": "3.10.1",
+  "codeGlob": "**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
+  "ignoreFiles": [".gitignore", ".prettierignore", "governance/prettierignore"]
+}

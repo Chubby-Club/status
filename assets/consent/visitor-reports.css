@@ -1,0 +1,180 @@
+/* Cookie choices banner for status.chubbyclub.com (CLUB-8944). Layout rules: a5box
+   docs/standards/LOGGING_TRACKING_AND_DATA.md §2.2. It never dims or blocks the page. */
+.cc-consent {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: #16191f;
+  color: #f2f2f2;
+  border-top: 1px solid #2c313a;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+  animation: cc-consent-rise 320ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .cc-consent {
+    left: 1rem;
+    right: auto;
+    bottom: 1rem;
+    max-width: 26rem;
+    padding: 1.25rem;
+    border: 1px solid #2c313a;
+    border-radius: 12px;
+  }
+}
+
+@keyframes cc-consent-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-consent {
+    animation: none;
+  }
+}
+
+html.cc-consent-open body {
+  padding-bottom: var(--ck-consent-clearance, 0px);
+}
+
+.cc-consent-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #f2f2f2;
+}
+
+.cc-consent-title:focus {
+  outline: none;
+}
+
+.cc-consent p {
+  margin: 0 0 0.75rem;
+}
+
+.cc-consent-gpc {
+  color: #c9cdd4;
+}
+
+.cc-consent-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.cc-consent-button {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: #c4883e;
+  color: #0c0e12;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cc-consent-choices .cc-consent-button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.cc-consent-link,
+.cc-cookie-link button {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cc-consent-button:focus-visible,
+.cc-consent-link:focus-visible,
+.cc-cookie-link button:focus-visible,
+.cc-consent input:focus-visible {
+  outline: 2px solid #f2c27e;
+  outline-offset: 2px;
+}
+
+.cc-consent-choices {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2c313a;
+}
+
+.cc-consent-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cc-consent-row p,
+.cc-consent-row label {
+  margin: 0 0 0.75rem;
+  flex: 1 1 auto;
+}
+
+.cc-consent-row input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0.125rem 0 0;
+  accent-color: #c4883e;
+}
+
+.cc-consent-always {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  color: #c9cdd4;
+}
+
+.cc-cookie-link {
+  text-align: center;
+  margin: 0 0 1.5rem;
+  opacity: 0.75;
+}
+
+.cc-consent-live {
+  position: fixed;
+  z-index: 1000;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  max-width: 26rem;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 1px solid #2c313a;
+  border-radius: 8px;
+  background: #16191f;
+  color: #f2f2f2;
+  font-size: 1rem;
+}
+
+/* Hidden only visually when empty, so the region stays in the accessibility tree. */
+.cc-consent-live:empty {
+  padding: 0;
+  border: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
