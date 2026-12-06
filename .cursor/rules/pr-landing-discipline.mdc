@@ -1,0 +1,67 @@
+---
+description: "One triage pass per reviewer verdict — open green, no push chains"
+alwaysApply: false
+---
+
+# PR Landing Discipline — Converge, Don't Loop (portable)
+
+> Generic version of the hub's `pr-landing-discipline` rule, stripped of
+> hub-specific ruleset/check names. The transferable discipline:
+
+## Open green, triage once
+
+1. **Open green.** Run the checks for the changed area (or the repository's
+   preflight) BEFORE opening the PR. Don't open into a known-red gate.
+2. **Read the reviewer verdict ONCE and triage every finding in a single pass:**
+   - **Real bug** → write a failing regression test, then fix it so the test
+     passes. The test is the durable artifact; a fix without a test lets the
+     class recur.
+   - **False positive** → reply on the PR explaining why, in one comment.
+   - **Out-of-scope nit** → file a separate backlog ticket and move on; do not
+     expand the PR to absorb it.
+3. **An "approve with nits" verdict is mergeable.** Don't chase nits with
+   reactive per-finding commits — each one re-runs the whole gate.
+4. **No push chains.** If the prior push's CI is red or still running, do NOT
+   push again. Wait, read the failure, fix locally, run pre-flight once, push
+   once.
+5. **At most two review rounds.** Round two checks only the fix. After that,
+   remaining items become issues or go to the human (see `ship-gate`).
+
+## Branch protection and landing
+
+Formal GitHub approval, independent code review/CI and landing authority are separate.
+Fleet/admin-authored PRs need no formal GitHub approval. Required checks and
+independent review still follow this repository's qualification profile.
+Developer PRs need one human admin approval unless an existing configured waiver
+applies; the coordinator evaluates trusted-author (`[landing] trusted_authors`,
+treated like admins) and canonical agent-review (`agent_review_counts`: the
+canonical owner agent's eligible `ready_to_land` counts as the approval)
+waivers, plus the configured dependency-bot policy. Never invent an approval or
+report another owner's review as your own.
+
+In coordinator-managed repositories, the canonical owner triages once and reports
+`ready_to_land` for the exact head. The coordinator adds `mergequeue` only for the
+hub, then Aviator merges; it squash-merges other managed repositories through
+GitHub-native landing. **The manual-review exception** is the coordinator's own
+repository and configured `review_repos`: the service neither updates nor merges
+those PRs. The operator or an existing Claude Code session independently reviews
+and manually lands them. This is not an extra formal Admins approving review.
+Agents do not apply labels or merge directly. Preserve required checks, actual
+review findings, repository-specific gates and every operator hold.
+
+## Update-branch only at merge time
+
+If your default branch runs strict (up-to-date-required) checks, do NOT eagerly
+re-sync your PR every time the base moves — each re-sync re-runs the entire
+required suite and is thrown away when a different PR lands first. Get the PR
+green + approved on a possibly-stale base, then sync once at merge time (only if
+behind), then report the new head; the authorized landing actor merges.
+
+## Anti-patterns
+
+| Anti-pattern | Do instead |
+|---|---|
+| One commit per nit | One triage pass; nits → backlog |
+| Push fix #2 while fix #1's CI runs | Wait for green, then one push |
+| Patch a blocking finding with no test | Failing regression test → fix → green |
+| Eagerly re-sync every open PR on base move | Sync only the PR you're landing, at merge time |

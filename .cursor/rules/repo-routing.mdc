@@ -1,0 +1,44 @@
+---
+description: "Confirm you are editing the right repo in a multi-repo platform"
+alwaysApply: false
+---
+
+# Repo Routing — Edit the Right Repo (portable)
+
+> Generic version of the hub's multi-repo routing rule. Before you edit customer
+> surfaces, design tokens, governance, or shared packages, confirm **which repo
+> owns the change**. Your integration manifest lists the canonical repos.
+
+## Why this exists
+
+Platform work spans multiple repos: a **hub** (data + APIs + operator UI), a
+**design-system / packages** repo (`@<ORG>/*` npm packages), **satellite apps**
+(thin clients), a **governance distribution** repo (derived rules pack), and a
+**satellite template** repo. Shipping a customer change to the hub has **no
+effect** on live satellites if they render packages — and editing governance in a
+satellite causes drift.
+
+## The 30-second self-check
+
+| The change is about… | Typical owner |
+|---|---|
+| Member/commerce data, migrations, partner `/api/v1/*`, OIDC IdP, admin UI | **Hub** |
+| Coding standards / Cursor rules / audits / `AGENTS.md` | **Hub** (authored there; flows out via the governance distribution — never edit governance in a satellite) |
+| Customer theme, UI primitives, app shell, shared hooks | **Packages** (`@<ORG>/brand`, `ui`, `shell`, …) |
+| A satellite's pages, proxy, local session, hub API client seam | **That satellite's repo** |
+| Golden-path template / new-spoke scaffold | **Template repo** (generated from hub seed) |
+
+## Hard rules
+
+1. **Governance is one-way out** — satellites consume; they never author rules that
+   flow back to the hub.
+2. **Never copy package source into a satellite** — bump the npm dependency.
+3. **Never give a satellite hub database credentials** — use the platform API
+   (`hub-contracts` rule).
+4. **Hub edits follow the hub PR contract** — when satellite work requires
+   changes in the hub repo, the hub PR must satisfy the full PR contract in
+   [`ship-gate`](ship-gate.mdc) (template headers, edge cases, size limits,
+   `fix:` class tags, queue label). Satellites do not relax hub gates.
+
+If routing is unclear, read your repo's `docs/REPO_MAP.md` equivalent or the hub
+integration manifest before editing.
