@@ -12,13 +12,45 @@
  *   4. ## Rollback notes
  *
  * Bypass: `[skip-edge-cases]` in the PR description (not allowed on hub partner PRs).
+ *
+ * Dependency-bot PRs are exempt (CLUB-9666): their bodies never carry the sections.
  */
 
 import { readFileSync } from 'node:fs'
 
-const BOT_HEAD_REF_RE = /^(postmerge-audit|dependabot|bot\/governance-bump)/
-if (BOT_HEAD_REF_RE.test(process.env.GITHUB_HEAD_REF ?? '')) {
-  console.log(`audit-pr-description: bot branch ${process.env.GITHUB_HEAD_REF} — exempt from description gate.`)
+// Exempt by who opened the PR, never by branch name alone (CLUB-9666): a person's
+// branch named dependabot-x or bot/governance-bump-foo stays gated. The author comes
+// from PR_AUTHOR when the workflow passes it, else from the pull_request event payload
+// Actions writes to GITHUB_EVENT_PATH, so a satellite's existing workflow needs no
+// change. With neither, the bot's own branch prefix counts only while the bot itself
+// triggered the run (same fallback as the hub-service gate, CLUB-5114). Governance-bump
+// and post-merge-audit PRs carry all four sections, so they need no exemption.
+const BOT_AUTHORS = new Set(['dependabot[bot]', 'renovate[bot]'])
+const BOT_HEAD_REF_RE = /^(dependabot|renovate)\//
+
+function eventPrAuthor() {
+  const path = process.env.GITHUB_EVENT_PATH
+  if (!path) return ''
+  try {
+    const login = JSON.parse(readFileSync(path, 'utf8'))?.pull_request?.user?.login
+    return typeof login === 'string' ? login : ''
+  } catch {
+    return ''
+  }
+}
+
+const prAuthor = process.env.PR_AUTHOR || eventPrAuthor()
+const headRef = process.env.GITHUB_HEAD_REF ?? ''
+const actor = process.env.GITHUB_ACTOR ?? ''
+if (prAuthor && BOT_AUTHORS.has(prAuthor)) {
+  console.log(`audit-pr-description: dependency-bot PR (${prAuthor}) — exempt from description gate.`)
+  process.exit(0)
+}
+if (!prAuthor && BOT_HEAD_REF_RE.test(headRef) && BOT_AUTHORS.has(actor)) {
+  console.warn(
+    `audit-pr-description: WARNING — no PR_AUTHOR from the workflow or the event payload; exempting ${headRef} on its head branch and actor ${actor} (CLUB-9666).`
+  )
+  console.log(`audit-pr-description: dependency-bot PR (${actor}) — exempt from description gate.`)
   process.exit(0)
 }
 

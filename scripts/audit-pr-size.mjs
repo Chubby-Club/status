@@ -48,22 +48,48 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 // ─── thresholds ──────────────────────────────────────────────────────────────
 
 const SOFT_LIMIT = 400
 const HARD_LIMIT = 1500
 
-// ─── bot-PR exemption (CLUB-1024) ────────────────────────────────────────────
+// ─── bot-PR exemption (CLUB-1024, CLUB-10090) ────────────────────────────────
 // Machine-authored PRs (post-merge audit reports, Dependabot version bumps)
 // are exempt: the size cap is calibrated for human review burden, and bot
 // PRs carry their own validation (artifact validator / lockfile integrity)
-// plus the full CI suite. GITHUB_HEAD_REF is set by Actions on
-// pull_request-triggered runs.
+// plus the full CI suite. CLUB-10090: the bot branch prefix alone no longer
+// counts; the PR must also be opened by a GitHub bot account (the pull_request
+// payload's user.type "Bot", which no person's account can carry). The audit
+// bot is a GitHub App whose login changes with its credential, so the account
+// type is the test, not a login list. GITHUB_HEAD_REF and GITHUB_EVENT_PATH
+// are set by Actions on pull_request-triggered runs.
 const BOT_HEAD_REF_RE = /^(postmerge-audit|dependabot)\//
-if (BOT_HEAD_REF_RE.test(process.env.GITHUB_HEAD_REF ?? '')) {
-  console.log(`audit-pr-size: bot branch ${process.env.GITHUB_HEAD_REF} — exempt from PR-size gate (CLUB-1024).`)
-  process.exit(0)
+
+function eventPrUser() {
+  const path = process.env.GITHUB_EVENT_PATH
+  if (!path) return null
+  try {
+    const user = JSON.parse(readFileSync(path, 'utf8'))?.pull_request?.user
+    return user && typeof user.login === 'string' ? user : null
+  } catch {
+    return null
+  }
+}
+
+const botHeadRef = process.env.GITHUB_HEAD_REF ?? ''
+if (BOT_HEAD_REF_RE.test(botHeadRef)) {
+  const prUser = eventPrUser()
+  if (prUser?.type === 'Bot') {
+    console.log(
+      `audit-pr-size: bot PR ${botHeadRef} by ${prUser.login} — exempt from PR-size gate (CLUB-1024, CLUB-10090).`
+    )
+    process.exit(0)
+  }
+  console.log(
+    `audit-pr-size: ${botHeadRef} is not opened by a bot account (${prUser?.login ?? 'author unknown'}) — PR-size gate applies (CLUB-10090).`
+  )
 }
 
 // ─── path classification ─────────────────────────────────────────────────────
