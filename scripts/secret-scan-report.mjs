@@ -4,43 +4,53 @@
  * Installed and owned by governance (cursor-agent-starter); edit it there, not here.
  *
  *   node scripts/secret-scan-report.mjs summary <gitleaks.json> <ref>   redacted Markdown report on stdout
- *   node scripts/secret-scan-report.mjs file <report.md>                open, or comment on, this repository's issue
+ *   node scripts/secret-scan-report.mjs file <gitleaks.json>            open, or comment on, this repository's issue
  *   node scripts/secret-scan-report.mjs resolve                         close it after a clean scan
+ *   node scripts/secret-scan-report.mjs file-with-key <report.md>       the same two, with LINEAR_API_KEY, for a
+ *   node scripts/secret-scan-report.mjs resolve-with-key                repository whose default branch is not main
  *
  * The report holds the rule, file, line, commit, date and gitleaks fingerprint of each finding, never the match or
- * the secret. One Linear issue per repository: its description starts with a marker naming the repository, so the
- * weekly run comments on the open one instead of filing another, and a clean run closes it.
+ * the secret.
  *
- * Env: LINEAR_API_KEY, GITHUB_REPOSITORY, GITHUB_RUN_URL. The Linear team is the install's issue prefix
- * (governance/SOURCE `issue_prefix=`, CLUB by default). A new issue goes into the team's project named by
- * governance/SOURCE `linear_project=`, or else the one named after the repository (CLUB-9466). Without a
- * `linear_project=` line and without a project of the repository's name, it goes into the hub's project (`a5box`)
- * with a workflow warning naming the fix (req-15486: a5-pnl and other installs have no project of their own). A
- * `linear_project=` naming no project, or a name matching several, fails rather than leave the issue outside every
- * project.
+ * `file` and `resolve` go through the hub, which holds the one Linear credential (CLUB-8677): the job requests its
+ * GitHub Actions OIDC token for the hub route's own audience and POSTs to
+ * https://api.chubbyclub.com/api/v1/integration/linear/secret-scan. The repository holds no Linear key. The hub
+ * verifies the token (this repository's `.github/workflows/secret-scan.yml` on refs/heads/main, a schedule or
+ * workflow_dispatch run, a GitHub-hosted runner), takes the repository and run from it, and writes the CLUB issue,
+ * its marker, title, report and run link itself. `file` sends each finding as five fields only (rule, file, line,
+ * commit, date), at most 200 rows plus the total, and the install's `linear_project=` name when it has one; never the
+ * match or the secret.
+ * Env: ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN (set by the runner when the job has
+ * `id-token: write`), GITHUB_REPOSITORY. A 429 means Linear's rate limit: rerun the workflow with workflow_dispatch.
  *
- * Without LINEAR_API_KEY, `file` writes a workflow warning naming the run (`resolve` a notice) and exits 0: most repositories
- * hold no copy and get no new one (CLUB-8743), and keyless filing through the hub is CLUB-8677. The workflow's last
- * step still fails the run on a finding, so a finding is never green.
+ * The project of a new issue is the same on both paths (CLUB-9466): the team's project named by governance/SOURCE
+ * `linear_project=`, or else the one named after the repository. Without a `linear_project=` line and without a
+ * project of the repository's name, it goes into the hub's project (`a5box`) with a workflow warning naming the fix
+ * (req-15486: a5-pnl and other installs have no project of their own); through the hub, that is a second request
+ * naming `a5box` after the hub answers `unmapped`, which it does before writing anything. A `linear_project=` naming no
+ * project, or a name matching several, fails rather than leave the issue outside every project.
+ *
+ * The hub accepts only refs/heads/main, so a repository whose default branch has another name keeps the previous
+ * path until the hub has a successor for it: `file-with-key` and `resolve-with-key` call Linear with the repository's
+ * own LINEAR_API_KEY (env LINEAR_API_KEY, GITHUB_REPOSITORY, GITHUB_RUN_URL; the team is the install's issue prefix,
+ * governance/SOURCE `issue_prefix=`, CLUB by default). One Linear issue per repository either way: its description
+ * starts with the same marker, so a run comments on the open one instead of filing another, and a clean run closes
+ * it. Without the key they warn naming the run (a notice for a clean run) and exit 0; the workflow's last step still
+ * fails the run on a finding, so a finding is never green.
  */
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const LINEAR = 'https://api.linear.app/graphql'
-const OPEN = ['triage', 'backlog', 'unstarted', 'started']
+export const HUB_URL = 'https://api.chubbyclub.com/api/v1/integration/linear/secret-scan'
+export const AUDIENCE = 'urn:chubby-club:a5box:linear-secret-scan'
 const ROWS = 200
+const OIDC_TIMEOUT_MS = 30_000
+// The hub answers within its 60-second route limit.
+const HUB_TIMEOUT_MS = 75_000
 /** The project a new issue goes into when the repository has neither a `linear_project=` line nor a same-named project. */
 export const FALLBACK_PROJECT = 'a5box'
-
-/** The marker that starts this repository's issue description. */
-export const marker = (repository) => `<!-- governance-secret-scan:${repository} -->`
-
-/** Linear stores Markdown and saves `_` as `\_`, so a marker is compared in both spellings. */
-const startsWithMarker = (description, fingerprint) =>
-  String(description ?? '')
-    .trimStart()
-    .replace(/\\_/g, '_')
-    .startsWith(fingerprint)
+const HINT = "name this repository's project with linear_project= in governance/SOURCE"
+const SOURCE_TEXT = () => (existsSync('governance/SOURCE') ? readFileSync('governance/SOURCE', 'utf8') : '')
 
 const cell = (value) =>
   String(value ?? '')
@@ -72,6 +82,149 @@ export function summary(findings, ref) {
   return `${out.join('\n')}\n`
 }
 
+/** The install's `linear_project=` name (governance/SOURCE), trimmed, or '' without one. */
+export function sourceProject(source = SOURCE_TEXT()) {
+  const line = source.split(/\r?\n/).find((l) => l.startsWith('linear_project='))
+  return line?.slice('linear_project='.length).trim() ?? ''
+}
+
+/**
+ * The `file` request body: each finding projected to the five fields the hub accepts, at most 200 rows, the total,
+ * and `linearProject` when one is named. Built field by field, so gitleaks' Match, Secret or any other key never
+ * leaves the runner.
+ */
+export function filePayload(findings, linearProject = '') {
+  const rows = Array.isArray(findings) ? findings : []
+  const text = (value) => (typeof value === 'string' ? value : undefined)
+  return {
+    action: 'file',
+    findings: rows.slice(0, ROWS).map((r) => ({
+      rule: text(r?.RuleID),
+      // The hub shows a path over 300 characters as "(not shown)"; sending it would only grow the body.
+      file: text(r?.File)?.length > 300 ? undefined : text(r?.File),
+      line: Number.isInteger(r?.StartLine) ? r.StartLine : undefined,
+      commit: text(r?.Commit),
+      date: text(r?.Date),
+    })),
+    total: rows.length,
+    ...(linearProject ? { linearProject } : {}),
+  }
+}
+
+/** The job's GitHub Actions OIDC token for the hub route's audience. */
+export async function oidcToken(env = process.env, fetchImpl = fetch) {
+  const url = env.ACTIONS_ID_TOKEN_REQUEST_URL
+  const bearer = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  if (!url || !bearer)
+    throw new Error('no GitHub Actions OIDC token: the history job needs `permissions: id-token: write`')
+  const request = new URL(url)
+  request.searchParams.set('audience', AUDIENCE)
+  let res
+  try {
+    res = await fetchImpl(request, {
+      headers: { Authorization: `Bearer ${bearer}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(OIDC_TIMEOUT_MS),
+    })
+  } catch (error) {
+    throw new Error(`GitHub Actions OIDC token request failed: ${error?.name ?? 'error'}`, { cause: error })
+  }
+  const json = await res.json().catch(() => null)
+  if (!res.ok || typeof json?.value !== 'string' || !json.value)
+    throw new Error(`GitHub Actions OIDC token request failed: HTTP ${res.status}`)
+  return json.value
+}
+
+/** The hub's error envelope as `code: message, request_id`, for an annotation; nothing else from the body. */
+const hubError = (json) => {
+  const error = json?.error
+  const text = (v) => (typeof v === 'string' && v ? v : '')
+  const detail = [text(error?.code), text(error?.message)].filter(Boolean).join(': ')
+  const id = text(error?.request_id)
+  return [detail, id]
+    .filter(Boolean)
+    .join(', ')
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 300)
+}
+
+/** POST one action to the hub route with the OIDC token. Returns the hub's `data`. */
+export async function postToHub(token, body, fetchImpl = fetch) {
+  let res
+  try {
+    res = await fetchImpl(HUB_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(HUB_TIMEOUT_MS),
+    })
+  } catch (error) {
+    throw new Error(
+      `the hub could not be reached (${error?.name ?? 'error'}); rerun this workflow with workflow_dispatch`,
+      { cause: error }
+    )
+  }
+  const json = await res.json().catch(() => null)
+  if (res.status === 429)
+    throw new Error("Linear's rate limit was reached at the hub; rerun this workflow with workflow_dispatch")
+  if (!res.ok || !json?.data) {
+    const detail = hubError(json)
+    const kind = json?.error?.details?.kind
+    const message = json?.error?.message
+    throw Object.assign(new Error(`the hub answered HTTP ${res.status}${detail ? ` (${detail})` : ''}`), {
+      status: res.status,
+      kind: typeof kind === 'string' ? kind : undefined,
+      hubMessage: typeof message === 'string' ? message : '',
+    })
+  }
+  return json.data
+}
+
+/**
+ * File through the hub. When the install names no project and the hub finds no project named after the repository
+ * (`unmapped` with "no CLUB project is named", answered before any write), file again into FALLBACK_PROJECT with a
+ * warning, as the key path does. Several same-named projects stay ambiguous and fail, as on the key path.
+ */
+export async function fileThroughHub(findings, env = process.env, fetchImpl = fetch, source = SOURCE_TEXT()) {
+  const named = sourceProject(source)
+  const body = filePayload(findings, named)
+  try {
+    return await postToHub(await oidcToken(env, fetchImpl), body, fetchImpl)
+  } catch (error) {
+    if (named || error?.kind !== 'unmapped' || !/^no CLUB project is named\b/.test(error.hubMessage ?? '')) throw error
+  }
+  const name = String(env.GITHUB_REPOSITORY ?? '')
+    .split('/')
+    .pop()
+  console.error(
+    `::warning title=Secret scan Linear project::No Linear project named ${name || 'after this repository'} in team CLUB, so the issue goes into ${FALLBACK_PROJECT}. To file it elsewhere, ${HINT}.`
+  )
+  return postToHub(await oidcToken(env, fetchImpl), { ...body, linearProject: FALLBACK_PROJECT }, fetchImpl)
+}
+
+/** One step-summary line for the hub's answer. */
+export function describe(data) {
+  const issues = (Array.isArray(data?.issues) ? data.issues : [])
+    .map((i) => `[${cell(i?.identifier)}](${String(i?.url ?? '').replace(/[()\s]/g, '')})`)
+    .join(', ')
+  const action = String(data?.action ?? 'unknown')
+  if (action === 'none') return '**Linear issue:** none open; nothing to close.'
+  return `**Linear issue (${cell(action)}, posted by the hub):** ${issues || 'none'}`
+}
+
+// The LINEAR_API_KEY path, for a repository whose default branch is not main (the hub accepts only main).
+const LINEAR = 'https://api.linear.app/graphql'
+const OPEN = ['triage', 'backlog', 'unstarted', 'started']
+
+/** The marker that starts this repository's issue description; the hub writes the same one. */
+export const marker = (repository) => `<!-- governance-secret-scan:${repository} -->`
+
+/** Linear stores Markdown and saves `_` as `\_`, so a marker is compared in both spellings. */
+const startsWithMarker = (description, fingerprint) =>
+  String(description ?? '')
+    .trimStart()
+    .replace(/\\_/g, '_')
+    .startsWith(fingerprint)
+
 /** The Linear team key: the install's issue prefix. */
 export function teamKey(source = existsSync('governance/SOURCE') ? readFileSync('governance/SOURCE', 'utf8') : '') {
   const line = source.split(/\r?\n/).find((l) => l.startsWith('issue_prefix='))
@@ -82,13 +235,9 @@ export function teamKey(source = existsSync('governance/SOURCE') ? readFileSync(
  * The Linear project name: the install's `linear_project=` (governance/SOURCE), else the repository's name. An empty
  * line counts as none, as the installer drops it.
  */
-export function projectName(
-  repository,
-  source = existsSync('governance/SOURCE') ? readFileSync('governance/SOURCE', 'utf8') : ''
-) {
-  const line = source.split(/\r?\n/).find((l) => l.startsWith('linear_project='))
+export function projectName(repository, source = SOURCE_TEXT()) {
   const name =
-    line?.slice('linear_project='.length).trim() ||
+    sourceProject(source) ||
     String(repository ?? '')
       .split('/')
       .pop()
@@ -97,11 +246,8 @@ export function projectName(
 }
 
 /** Whether the install names its project with a non-empty `linear_project=` line. */
-export function namesProject(
-  source = existsSync('governance/SOURCE') ? readFileSync('governance/SOURCE', 'utf8') : ''
-) {
-  const line = source.split(/\r?\n/).find((l) => l.startsWith('linear_project='))
-  return Boolean(line?.slice('linear_project='.length).trim())
+export function namesProject(source = SOURCE_TEXT()) {
+  return Boolean(sourceProject(source))
 }
 
 export async function graphql(apiKey, query, variables, fetchImpl = fetch) {
@@ -131,8 +277,6 @@ async function teamProjects(api, team, name) {
   )
   return (data?.projects?.nodes ?? []).filter((p) => p?.teams?.nodes?.some((t) => t?.id === team))
 }
-
-const HINT = "name this repository's project with linear_project= in governance/SOURCE"
 
 /**
  * The id of the one team project named `name`, or, when there is none and `fallback` is set, of the one named
@@ -237,24 +381,21 @@ export async function resolveIssue(api, { repository, runUrl, key }) {
     )
     await api(
       `mutation ($id: String!, $state: String!) { issueUpdate(id: $id, input: { stateId: $state }) { success } }`,
-      {
-        id: issue.id,
-        state: done.id,
-      }
+      { id: issue.id, state: done.id }
     )
   }
   return open.map((issue) => issue.identifier)
 }
 
 /**
- * What `file` or `resolve` reports when the repository has no LINEAR_API_KEY: a workflow annotation (stderr) naming
- * the run, a warning for an unfiled finding and a notice for a clean run, and a line for the step summary (stdout).
- * Workflow command data escapes `%`, CR and LF.
+ * What `file-with-key` or `resolve-with-key` reports when the repository has no LINEAR_API_KEY: a workflow annotation
+ * (stderr) naming the run, a warning for an unfiled finding and a notice for a clean run, and a line for the step
+ * summary (stdout). Workflow command data escapes `%`, CR and LF.
  */
 export function missingKey(command, runUrl) {
   const run = runUrl || 'this workflow run'
   const why =
-    'This repository has no LINEAR_API_KEY (CLUB-8743 adds no new copies); keyless filing through the hub is CLUB-8677.'
+    "This repository's default branch is not main, which the hub's keyless filing (CLUB-8677) requires, and it has no LINEAR_API_KEY (CLUB-8743 adds no new copies)."
   const text =
     command === 'file'
       ? `No Linear issue was filed for the secret scan finding(s) in ${run}. ${why} Triage the findings from this run's summary; the run stays failed.`
@@ -269,17 +410,11 @@ export function missingKey(command, runUrl) {
   }
 }
 
-async function main([command, ...args]) {
-  if (command === 'summary') {
-    const [path, ref = ''] = args
-    const findings = path && existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
-    process.stdout.write(summary(findings, ref))
-    return
-  }
-  if (command !== 'file' && command !== 'resolve') throw new Error('usage: secret-scan-report.mjs summary|file|resolve')
-  const apiKey = process.env.LINEAR_API_KEY ?? ''
-  const repository = process.env.GITHUB_REPOSITORY ?? ''
-  const runUrl = process.env.GITHUB_RUN_URL ?? ''
+/** `file-with-key <report.md>` or `resolve-with-key`: the LINEAR_API_KEY path. */
+async function withKey(command, args, env, fetchImpl) {
+  const apiKey = env.LINEAR_API_KEY ?? ''
+  const repository = env.GITHUB_REPOSITORY ?? ''
+  const runUrl = env.GITHUB_RUN_URL ?? ''
   if (!repository) throw new Error('GITHUB_REPOSITORY is required')
   if (!apiKey) {
     const { annotation, summary: line } = missingKey(command, runUrl)
@@ -287,7 +422,7 @@ async function main([command, ...args]) {
     console.log(line)
     return
   }
-  const api = (query, variables) => graphql(apiKey, query, variables)
+  const api = (query, variables) => graphql(apiKey, query, variables, fetchImpl)
   const key = teamKey()
   if (command === 'file') {
     const result = await fileIssue(api, { repository, report: readFileSync(args[0], 'utf8'), runUrl, key })
@@ -298,9 +433,34 @@ async function main([command, ...args]) {
   }
 }
 
+/** The CLI: `summary`, `file`, `resolve` or their `-with-key` forms. Exported so tests run it with a fake fetch. */
+export async function main([command, ...args], env = process.env, fetchImpl = fetch) {
+  if (command === 'summary') {
+    const [path, ref = ''] = args
+    const findings = path && existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
+    process.stdout.write(summary(findings, ref))
+    return
+  }
+  if (command === 'file-with-key' || command === 'resolve-with-key')
+    return withKey(command.replace('-with-key', ''), args, env, fetchImpl)
+  if (command !== 'file' && command !== 'resolve')
+    throw new Error('usage: secret-scan-report.mjs summary|file|resolve|file-with-key|resolve-with-key')
+  if (command === 'resolve') {
+    console.log(describe(await postToHub(await oidcToken(env, fetchImpl), { action: 'resolve' }, fetchImpl)))
+    return
+  }
+  const [path] = args
+  if (!path || !existsSync(path)) throw new Error('usage: secret-scan-report.mjs file <gitleaks.json>')
+  const findings = JSON.parse(readFileSync(path, 'utf8'))
+  if (!Array.isArray(findings) || !findings.length) throw new Error('the gitleaks report holds no finding to file')
+  console.log(describe(await fileThroughHub(findings, env, fetchImpl)))
+}
+
 const invoked = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 if (invoked)
   main(process.argv.slice(2)).catch((error) => {
-    console.error(`::error::${error.message}`)
+    console.error(
+      `::error title=Secret scan Linear issue::${String(error.message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`
+    )
     process.exit(1)
   })
