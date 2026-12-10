@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "channel": "standalone",
-  "version": 121,
+  "version": 122,
   "agents": [
     "claude",
     "codex",
@@ -61,12 +61,12 @@
     ".cursor/rules/testing-standards.mdc": "sha256:0a8b1a598c78d9b3cc8aced9f0689ad4b8b38c196aa3b411829cca6814e2fdab",
     ".cursor/rules/tool-registration.mdc": "sha256:9e1af1492e85aec2ba0575309a8051090b25d00fafa19a7806f201330ca33df3",
     ".github/CODEOWNERS": "sha256:187a8400767a9a6115dcbbf95a37c1cd780944123294daaae139c7d82e47159c",
-    ".github/workflows/governance-docs.yml": "sha256:921a68dcc5e04b40630d43a313ef9e3dd55ced8c39c69b969374c5a89d8c9495",
-    ".github/workflows/governance-format.yml": "sha256:baace1533da6b3e413f14d45fba3fcb38c893abaaf2881e5c8678e0b12369831",
-    ".github/workflows/governance-readme.yml": "sha256:8a1ee0053273017f75c825a072c6ec631cf18d6dde6aafd425d4019b700708a6",
-    ".github/workflows/governance-security.yml": "sha256:5baff2fdeaecd7237e603cf8e4d3a5b15ba5bb9d2a945aa99829322cffd077f3",
-    ".github/workflows/governance-sync.yml": "sha256:05c635f33061488bd20a8bcd6c884b74ebe2a4a8e51d61f205bfdae48ae532b9",
-    ".github/workflows/secret-scan.yml": "sha256:11ff5e93c073a5795d037b4da50f65831b4f9e4a8c2c0b9a0e6b246f680be4bb",
+    ".github/workflows/governance-docs.yml": "sha256:69bb44b105e863ffc3a3ea8d6651fb0bb4e162dbbe3a32130851ae7a9b796183",
+    ".github/workflows/governance-format.yml": "sha256:1abe2aab41d93462934cbe8999d8029ee76112b01d4f99e2615324b6cd935e2d",
+    ".github/workflows/governance-readme.yml": "sha256:dbfbba2faf1ada8fd7e15a02f59d6dbe01392fedea724df5cf3303da6738fd17",
+    ".github/workflows/governance-security.yml": "sha256:cd21e479c2c5580576cf5daf5cd21ed7d115bf016f4565675dec6d02e29ec377",
+    ".github/workflows/governance-sync.yml": "sha256:7c0e8cd8dd14ed1c1e02d81b428b3f465626d39a5230d83996d7e230daa105b7",
+    ".github/workflows/secret-scan.yml": "sha256:13b7ecf69eacb04382718e65b8d2763d6a7d3d09f4a835e7261c5356b8f8bfcd",
     ".gitleaks.toml": "sha256:83874d5990c039076ad2eb064359dbbb56c2099b3542f58c4303d81113c30b9c",
     "docs/AGENTS_REFERENCE.md": "sha256:d9b69667fe3e478f8a51c33a598d83f62d3dbf5512ce7053dca35b883802f082",
     "docs/GOVERNANCE_AGENTS.md": "sha256:d51e75f36e2f9a179077bfdd0b4ea5b18fa9cbb85db5963e5820d52f2576c2af",
@@ -131,6 +131,6 @@
     "scripts/verify-managed-install.mjs": "sha256:8060ec5c496018918e90c1cb62c8bc5c4ee9eed8b6f42286877ea317fcb89abb"
   },
   "blocks": {
-    "AGENTS.md": "sha256:970e604676c27c43655772c61a76c18299e598a617465a8dd31d566aea26892a"
+    "AGENTS.md": "sha256:9720d416639ce7dc6f08d2b1797260870e609c3226d9dcebb47704b665b36eed"
   }
 }

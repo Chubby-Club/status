@@ -49,5 +49,5 @@ These rules apply to every coding agent (Cursor, Codex, Claude Code) and to huma
 
 ## More detail
 
-When present, read `PROJECT_AGENTS_REFERENCE.md` (or legacy `docs/PROJECT_AGENTS_REFERENCE.md`) for this project's preserved instructions, `docs/STANDARDS.md`, and the danger-zone, database-safety and API-contract docs for the areas you touch. `docs/GOVERNANCE_AGENTS.md` explains the agent setup; area rules live in `.cursor/rules` and `.claude/rules`. Rules kept out of Claude Code's always-on set stay in `.cursor/rules` where installed: read `critical-secrets` before creating or rotating a secret and `design-first` before a non-trivial feature.
+When present, read `PROJECT_AGENTS_REFERENCE.md` (or legacy `docs/PROJECT_AGENTS_REFERENCE.md`) for this project's preserved instructions, `docs/STANDARDS.md`, and the danger-zone, database-safety and API-contract docs for the areas you touch. `docs/GOVERNANCE_AGENTS.md` explains the agent setup; area rules live in `.cursor/rules` and `.claude/rules`. Rules kept out of Claude Code's always-on set stay in `.cursor/rules` where installed: read `critical-secrets` (the hub keeps it as `secrets-1password`) before creating or rotating a secret and `design-first` before a non-trivial feature.
 <!-- governance:end -->
