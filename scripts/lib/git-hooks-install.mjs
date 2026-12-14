@@ -8,6 +8,7 @@ import {
   writeFileSync,
   chmodSync,
   lstatSync,
+  statSync,
   unlinkSync,
 } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
@@ -123,6 +124,9 @@ export function hookPlan(root, source, names = ['commit-msg', 'pre-push']) {
       }
     })
 }
+// A hook already executable as 0755 needs no chmod.
+const isExecutable = (path) => (statSync(path).mode & 0o7777) === 0o755
+/** Activate a plan; a hook already in its final state is left untouched, so a no-op install writes nothing. */
 export function activateHooks(plan) {
   const written = []
   const rollback = () => {
@@ -149,12 +153,14 @@ export function activateHooks(plan) {
     for (const p of plan) {
       // Direct sources were updated by the file transaction; never dispatch to self.
       if (p.direct) {
+        if (isExecutable(p.path)) continue
         written.push(p)
         chmodSync(p.path, 0o755)
         continue
       }
       const now = existsSync(p.path) ? readFileSync(p.path, 'utf8') : null
       if (now !== p.old) throw new Error(`Hook changed during installation: ${p.path}`)
+      if (now === p.content && isExecutable(p.path)) continue
       mkdirSync(dirname(p.path), { recursive: true })
       written.push(p)
       writeFileSync(p.path, p.content)
