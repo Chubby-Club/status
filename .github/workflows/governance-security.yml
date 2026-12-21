@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
         with:
-          python-version: '3.14.7'
+          python-version: '3.14.11'
       - name: Install actionlint and zizmor (pinned, checksum-verified)
         if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
         run: bash scripts/install-workflow-linters.sh
