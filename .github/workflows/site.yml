@@ -30,8 +30,13 @@ on:
   repository_dispatch:
     types: [static_site]
   workflow_dispatch:
+# Its own group, not the "-upptime" one the other workflows share (CLUB-12031):
+# GitHub keeps one waiting run per group, so a queued Uptime CI run cancelled a
+# waiting deploy. That lock is for jobs that push to master; this one pushes only
+# to gh-pages. Setup CI also deploys there: if it is ever enabled again, give its
+# deploy this group too.
 concurrency:
-  group: ${{ github.repository }}-${{ github.head_ref || github.ref_name }}-upptime
+  group: ${{ github.repository }}-${{ github.head_ref || github.ref_name }}-site
   cancel-in-progress: false
 permissions:
   contents: write
