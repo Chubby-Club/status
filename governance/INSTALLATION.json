@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "channel": "standalone",
-  "version": 122,
+  "version": 124,
   "agents": [
     "claude",
     "codex",
@@ -110,9 +110,9 @@
     "scripts/lib/commit-msg-hook.mjs": "sha256:3cb2ca18a0549be1bc03756610c4abfd328e95cabbb53c6c47f3bc14e7f8ac28",
     "scripts/lib/fix-class-taxonomy.mjs": "sha256:059139fc98b7e18a80e84b11789e56a2f891be5b11018807d6d65e3cb765b5f7",
     "scripts/lib/format-code-file.mjs": "sha256:1f712a7c7ddd2f208141a3ba337b05ec25c891dcc644a40fd6600d59b61f8bc2",
-    "scripts/lib/format-policy.json": "sha256:dcab954f1de90c6fa729c88946552130d0ec67e3f62a8b515af474f7af05c711",
+    "scripts/lib/format-policy.json": "sha256:a995c042b5c29f5a038af4156ed080097e4673f5d727ea92a90fa13c6cd48708",
     "scripts/lib/format-status.mjs": "sha256:6d734c1207632985e5a76c3a35d968271a0e5bad2256139725b084ef55790cf1",
-    "scripts/lib/git-hooks-install.mjs": "sha256:b38ed8f0e89ff31cd9acbbe659758b29956aac37fe3a81f20eebbe0edc1abc0c",
+    "scripts/lib/git-hooks-install.mjs": "sha256:6b78d971c1b90d732cbabc5d50fc27b61af040fe60eb7e8fe962036248058603",
     "scripts/lib/governance-currency.mjs": "sha256:05bd0a67cf14b6862f41b366b59c84c71f6c9da94f49c1f86446b8c6fa7e368e",
     "scripts/lib/hook-config.mjs": "sha256:ca843d58353c3850a735dddde9ee4f147e1123795cf040a4d6de38c9ce8b5f33",
     "scripts/lib/install-checks.mjs": "sha256:653552d602197e4d1135d0a335de5d4a70b1e3a3b7501e4220dec32587061849",

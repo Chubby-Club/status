@@ -11,3 +11,12 @@ updates:
     # updates never wait.
     cooldown:
       default-days: 7
+    # Governance installs and hash-pins these workflows; their action pins move only
+    # through the rolling governance update (CLUB-10695).
+    exclude-paths:
+      - ".github/workflows/governance-docs.yml"
+      - ".github/workflows/governance-format.yml"
+      - ".github/workflows/governance-readme.yml"
+      - ".github/workflows/governance-security.yml"
+      - ".github/workflows/governance-sync.yml"
+      - ".github/workflows/secret-scan.yml"
