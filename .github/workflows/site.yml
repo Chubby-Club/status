@@ -82,6 +82,8 @@ jobs:
         run: |
           rm -rf ./site
           sleep 60
+      # No GH_PAT fallback here: this repository has none (see .upptimerc.yml), and the workflow
+      # audit counts each reference to a secret.
       - name: Generate site, second try
         if: ${{ steps.generate.outcome == 'failure' }}
         uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5

@@ -13,9 +13,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1rem 1rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
-  background: #16191f;
-  color: #f2f2f2;
-  border-top: 1px solid #2c313a;
+  background: #1a1714;
+  color: #f5efe0;
+  border-top: 1px solid rgb(232 223 208 / 0.24);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
   font-size: 1rem;
   line-height: 1.45;
@@ -32,7 +32,7 @@
     max-height: calc(100vh - 2rem);
     max-height: calc(100dvh - 2rem);
     padding: 1.25rem 1.25rem 0.5rem;
-    border: 1px solid #2c313a;
+    border: 1px solid rgb(232 223 208 / 0.24);
     border-radius: 12px;
   }
 }
@@ -71,6 +71,11 @@
 
   .cc-consent > .cc-consent-body {
     grid-row: 2 / span 2;
+  }
+
+  .cc-consent > .cc-consent-gpc {
+    grid-column: 1 / -1;
+    margin-top: 0.25rem;
   }
 
   .cc-consent .cc-consent-actions {
@@ -114,8 +119,8 @@ html.cc-consent-open body {
 .cc-consent-title {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
-  font-weight: 700;
-  color: #f2f2f2;
+  font-weight: 600;
+  color: #f5efe0;
 }
 
 .cc-consent-title:focus {
@@ -127,7 +132,7 @@ html.cc-consent-open body {
 }
 
 .cc-consent-gpc {
-  color: #c9cdd4;
+  color: #aea99e;
 }
 
 .cc-consent-actions {
@@ -140,12 +145,22 @@ html.cc-consent-open body {
   min-height: 48px;
   padding: 0.75rem 0.5rem;
   border: 0;
-  border-radius: 8px;
-  background: #c4883e;
-  color: #0c0e12;
+  border-radius: 10px;
+  background: #a57c52;
+  color: #110f0d;
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
+}
+
+@media (max-width: 359px) {
+  .cc-consent-button {
+    font-size: 0.9375rem;
+  }
+}
+
+.cc-consent-button:hover {
+  background: #c9a27a;
 }
 
 .cc-consent-choices .cc-consent-button {
@@ -170,14 +185,14 @@ html.cc-consent-open body {
 .cc-consent-link:focus-visible,
 .cc-cookie-link button:focus-visible,
 .cc-consent input:focus-visible {
-  outline: 2px solid #f2c27e;
+  outline: 2px solid #e2c97e;
   outline-offset: 2px;
 }
 
 .cc-consent-choices {
   margin: 0.75rem 0;
   padding-top: 0.75rem;
-  border-top: 1px solid #2c313a;
+  border-top: 1px solid rgb(232 223 208 / 0.24);
 }
 
 .cc-consent-row {
@@ -198,19 +213,20 @@ html.cc-consent-open body {
   width: 24px;
   height: 24px;
   margin: 0.125rem 0 0;
-  accent-color: #c4883e;
+  accent-color: #a57c52;
 }
 
 .cc-consent-always {
   flex: 0 0 auto;
   font-size: 0.875rem;
-  color: #c9cdd4;
+  color: #aea99e;
 }
 
 .cc-cookie-link {
   text-align: center;
-  margin: 0 0 1.5rem;
-  opacity: 0.75;
+  margin: 0;
+  color: #aea99e;
+  font-size: 0.875rem;
 }
 
 .cc-consent-live {
@@ -222,10 +238,10 @@ html.cc-consent-open body {
   max-width: 26rem;
   box-sizing: border-box;
   padding: 0.75rem 1rem;
-  border: 1px solid #2c313a;
+  border: 1px solid rgb(232 223 208 / 0.24);
   border-radius: 8px;
-  background: #16191f;
-  color: #f2f2f2;
+  background: #1a1714;
+  color: #f5efe0;
   font-size: 1rem;
 }
 

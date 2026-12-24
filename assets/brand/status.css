@@ -1,0 +1,778 @@
+/* The Chubby Club look for the Upptime status page (CLUB-12200): warm ink, cream type, bronze.
+   Colours, type and motion are the Design Standard v2 dark values from @chubby-club/brand.
+   The fonts are that package's Poppins 400 to 600 and Club Numerals (both SIL OFL, licences beside
+   them). room.jpg is the Mikiya dining room from the Chubby Club sign-in page.
+   Loaded through `themeUrl` in .upptimerc.yml. Upptime loads its own global.css after this file and
+   scopes its components' styles, so the rules here start at #sapper to outrank both. */
+
+@font-face {
+  font-family: Poppins;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/brand/poppins-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/brand/poppins-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/brand/poppins-600.woff2') format('woff2');
+}
+/* Digits of one width, so the numbers line up from row to row. */
+@font-face {
+  font-family: 'Club Numerals';
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/brand/club-num-500.woff2') format('woff2');
+  unicode-range: U+24-25, U+2B-2E, U+30-3A;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #110f0d;
+  --surface: #1a1714;
+  --fg: #f5efe0;
+  --muted: #aea99e;
+  --line: rgb(232 223 208 / 0.12);
+  --line-strong: rgb(232 223 208 / 0.24);
+  --bronze: #a57c52;
+  --bronze-text: #c9a27a;
+  --focus: #e2c97e;
+  --up: #6cbf8b;
+  --slow: #ee9a55;
+  --slow-soft: #2c1f13;
+  --slow-line: #553a22;
+  --down: #f2806f;
+  --down-soft: #33191a;
+  --down-line: #5e2f2a;
+  --font: Poppins, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --gutter: clamp(1rem, 0.413rem + 2.609vw, 2.5rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The names Upptime's global.css reads. */
+  --body-background-color: var(--bg);
+  --body-text-color: var(--fg);
+  --card-background-color: transparent;
+  --card-border-color: var(--line);
+  --nav-background-color: transparent;
+  --nav-border-bottom-color: transparent;
+  --nav-current-border-bottom-color: var(--bronze-text);
+  --down-border-left-color: var(--down-line);
+  --down-background-color: var(--down-soft);
+  --degraded-border-left-color: var(--slow-line);
+  --up-border-left-color: var(--line);
+  --tag-color: var(--bg);
+  --tag-up-background-color: var(--up);
+  --tag-down-background-color: var(--down);
+  --tag-degraded-background-color: var(--slow);
+  --change-background-color: transparent;
+  --error-button-border-color: transparent;
+  --error-button-background-color: var(--bronze);
+  --error-button-color: var(--bg);
+  --submit-button-border-color: transparent;
+  --submit-button-background-color: var(--bronze);
+  --submit-button-color: var(--bg);
+}
+
+html body {
+  background: var(--bg);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 1.5rem;
+}
+
+#sapper {
+  position: relative;
+  isolation: isolate;
+}
+
+#sapper a:focus-visible,
+#sapper button:focus-visible,
+#sapper input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+#sapper .container {
+  max-width: 1040px;
+  padding: 0 calc(var(--gutter) + env(safe-area-inset-right, 0px)) 0 calc(var(--gutter) + env(safe-area-inset-left, 0px));
+}
+
+#sapper h2 {
+  font-size: clamp(1.25rem, 1.103rem + 0.652vw, 1.625rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+/* ---- Header ---- */
+
+#sapper nav {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 500;
+  overflow: visible;
+}
+
+#sapper nav .container {
+  min-height: 64px;
+  gap: 1rem;
+}
+
+#sapper nav .logo {
+  float: none;
+  margin: 0;
+  padding: 0.375rem 0;
+}
+
+#sapper nav .logo img {
+  display: block;
+  width: auto;
+  height: 32px;
+  margin: 0;
+  border-radius: 0;
+}
+
+/* The picture above says the same words; this keeps them for screen readers. */
+#sapper nav .logo div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#sapper nav ul a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  transition: border-color 150ms, color 150ms;
+}
+
+/* ---- First screen: the answer, over our own dining room ---- */
+
+#sapper:has(main > header)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 30rem;
+  background:
+    linear-gradient(to top, var(--bg), rgb(17 15 13 / 0.2) 55%, rgb(17 15 13 / 0.75)),
+    linear-gradient(to right, rgb(17 15 13 / 0.94) 15%, rgb(17 15 13 / 0.62) 50%, rgb(17 15 13 / 0.2)),
+    var(--bg) url('/brand/room.jpg') 50% 42% / cover no-repeat;
+}
+
+#sapper main:has(> header) {
+  display: flex;
+  flex-direction: column;
+}
+
+#sapper main > header {
+  display: contents;
+}
+
+/* The page's name is the small line and the answer is the big one, as on chubbyclub.com. */
+#sapper main > header h1 {
+  order: -3;
+  margin: clamp(2rem, 7vw, 5.5rem) 0 0;
+  color: var(--bronze-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+#sapper main > header p {
+  order: -1;
+  max-width: 34rem;
+  margin: 0.75rem 0 clamp(3rem, 9vw, 7rem);
+  color: #d9d2c3;
+  font-size: 1.0625rem;
+}
+
+#sapper main > header + article.up,
+#sapper main > header + section {
+  order: -2;
+}
+
+#sapper main > header + article.up {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0 !important;
+  background: none;
+  font-size: clamp(2.5rem, 1.424rem + 4.783vw, 4.75rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-indent: -0.61em;
+  animation: rise 600ms var(--ease) both;
+}
+
+/* Upptime puts a tick emoji and three spaces before the words: no emoji, and the indent above
+   takes the spaces back. */
+#sapper main > header + article.up::first-letter {
+  font-size: 0;
+}
+
+#sapper main > header + article.up::after {
+  content: '' / '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.24em;
+  vertical-align: -0.03em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%236cbf8b'/%3E%3Cpath d='m9.5 16.5 4.5 4.5 9-9.5' fill='none' stroke='%23110f0d' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+#sapper main > header + section .loading {
+  margin: 0;
+  text-align: left;
+}
+
+#sapper main > header + section:has(.loading) {
+  min-height: calc(1.05 * clamp(2.5rem, 1.424rem + 4.783vw, 4.75rem));
+  margin: 0.5rem 0 0;
+}
+
+/* An empty part takes no room, so nothing moves when the answer arrives. */
+#sapper main > header ~ section:not(:has(h2), .live-status) {
+  margin-bottom: 0;
+}
+
+#sapper main > header + section:has(h2) {
+  margin-bottom: 0.5rem;
+}
+
+#sapper main > header + section h2 {
+  margin: 0.5rem 0 1.25rem;
+  font-size: clamp(2rem, 1.364rem + 2.826vw, 3.625rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+/* One spinner for the answer and one for the list, not one for every empty part. */
+#sapper main > header ~ section:not(:first-of-type, .live-status) .loading {
+  display: none;
+}
+
+#sapper .loading svg {
+  zoom: 1;
+  stroke: var(--bronze-text);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* ---- The sites ---- */
+
+#sapper main > .f {
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1rem;
+}
+
+#sapper form.r {
+  display: flex;
+  flex-wrap: nowrap;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgb(17 15 13 / 0.6);
+}
+
+#sapper form.r > div {
+  position: relative;
+}
+
+#sapper form.r input {
+  position: absolute;
+  display: block;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+#sapper form.r label {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 200ms, color 200ms;
+}
+
+#sapper form.r label::first-letter {
+  text-transform: uppercase;
+}
+
+#sapper form.r input:checked + label {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 500;
+}
+
+#sapper form.r input:focus-visible + label {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#sapper .live-status {
+  border-top: 1px solid var(--line);
+}
+
+#sapper .live-status .loading {
+  margin: 4rem 0;
+}
+
+#sapper .live-status article.graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem 10.5rem 9rem;
+  align-items: center;
+  column-gap: 1.5rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  transition: background-color 200ms;
+}
+
+#sapper .live-status h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* The site icons come from another company and half of them are missing: a status dot instead. */
+#sapper .live-status h4 .icon {
+  display: none;
+}
+
+#sapper .live-status h4::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--up);
+}
+
+#sapper .live-status h4 a {
+  transition: color 150ms;
+}
+
+#sapper .live-status article.graph h4 a:focus-visible {
+  outline: none;
+}
+
+#sapper .live-status article.graph h4 a:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+#sapper .live-status .data {
+  padding: 0;
+  font-family: 'Club Numerals', var(--font);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+#sapper .live-status .data small {
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+#sapper .changed + section .data {
+  color: var(--bronze-text);
+}
+
+/* Upptime's response-time picture, cut out in bronze. */
+#sapper .live-status article.graph::after {
+  content: '';
+  height: 2.5rem;
+  background: linear-gradient(to top, rgb(165 124 82 / 0.12), #c9a27a);
+  -webkit-mask: var(--background) center / 100% 100% no-repeat;
+  mask: var(--background) center / 100% 100% no-repeat;
+}
+
+/* Down and slow are said in words, not only in colour. */
+#sapper .live-status article.down h4::before {
+  background: var(--down);
+}
+
+#sapper .live-status article.degraded h4::before {
+  background: var(--slow);
+}
+
+#sapper .live-status article.down h4::after,
+#sapper .live-status article.degraded h4::after {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+#sapper .live-status article.down h4::after {
+  content: 'Down';
+  background: var(--down-soft);
+  color: var(--down);
+}
+
+#sapper .live-status article.degraded h4::after {
+  content: 'Slow';
+  background: var(--slow-soft);
+  color: var(--slow);
+}
+
+/* ---- Incidents and maintenance ---- */
+
+#sapper section + h2,
+#sapper main section > h2 {
+  margin: 3rem 0 1rem;
+}
+
+#sapper main h3 {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  opacity: 1;
+}
+
+#sapper article:not(.graph, header + .up) {
+  margin-top: 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+#sapper article.down:not(.graph, .down-active),
+#sapper article.degraded:not(.graph, .down-active, .degraded-active) {
+  border-left: 1px solid var(--line) !important;
+}
+
+#sapper article.down-active {
+  border-color: var(--down-line) !important;
+  background: var(--down-soft) !important;
+}
+
+#sapper article.down-active.degraded,
+#sapper article.degraded-active {
+  border-color: var(--slow-line) !important;
+  background: var(--slow-soft) !important;
+}
+
+#sapper article .f {
+  gap: 0.25rem 1.5rem;
+}
+
+#sapper article:not(.graph) h4 {
+  margin: 0 0 0.125rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+#sapper article:not(.graph) .f.r a {
+  color: var(--bronze-text);
+  font-weight: 500;
+}
+
+/* ---- One site, and one incident ---- */
+
+#sapper main.container:not(:has(> header)) {
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+}
+
+#sapper main:not(:has(> header)) h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2rem, 1.364rem + 2.826vw, 3.625rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+#sapper main:not(:has(> header)) > h2 {
+  margin-bottom: 1.25rem;
+  line-height: 1.4;
+}
+
+#sapper canvas {
+  filter: brightness(1.6);
+}
+
+#sapper .tag {
+  margin: 0 0 0 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+#sapper dl {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  gap: 0 3rem;
+  margin: 0 0 1rem;
+}
+
+#sapper dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+#sapper dd {
+  margin: 0;
+  font-family: 'Club Numerals', var(--font);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+#sapper p.lead {
+  color: #d9d2c3;
+}
+
+#sapper a.error-button,
+#sapper .submit-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 500;
+  box-sizing: border-box;
+  transition: background-color 150ms;
+}
+
+#sapper code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: rgb(245 239 224 / 0.08);
+}
+
+/* ---- Footer ---- */
+
+#sapper > footer {
+  margin-top: 4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  opacity: 1;
+}
+
+#sapper > footer p {
+  margin: 0;
+  padding: 0 1rem;
+}
+
+#sapper > footer a {
+  display: inline-block;
+  padding: 0.75rem 0.5rem;
+}
+
+@media (hover: hover) {
+  #sapper nav ul a:hover,
+  #sapper > footer a:hover,
+  #sapper article:not(.graph) .f.r a:hover {
+    border-color: var(--bronze-text);
+    color: var(--focus);
+  }
+
+  #sapper form.r label:hover {
+    color: var(--fg);
+  }
+
+  #sapper form.r input:checked + label:hover {
+    color: var(--bg);
+  }
+
+  #sapper .live-status article.graph:hover {
+    background: rgb(245 239 224 / 0.04);
+  }
+
+  #sapper .live-status article.graph:hover h4 a {
+    color: var(--bronze-text);
+  }
+
+  #sapper a.error-button:hover,
+  #sapper .submit-button:hover {
+    background: #c9a27a;
+  }
+}
+
+/* ---- Phones ---- */
+
+@media (max-width: 719px) {
+  #sapper:has(main > header)::before {
+    height: 24rem;
+    background:
+      linear-gradient(to top, var(--bg), rgb(17 15 13 / 0.55) 60%, rgb(17 15 13 / 0.8)),
+      var(--bg) url('/brand/room-phone.jpg') 50% 40% / cover no-repeat;
+  }
+
+  #sapper .live-status article.graph {
+    grid-template-columns: max-content minmax(0, 1fr) 5.5rem;
+    column-gap: 0.875rem;
+    row-gap: 0.25rem;
+    padding: 0.875rem 0;
+  }
+
+  #sapper .live-status h4 {
+    grid-column: 1 / 3;
+  }
+
+  #sapper .live-status article.graph > div:first-of-type {
+    padding-left: 1.375rem;
+  }
+
+  #sapper .live-status article.graph::after {
+    grid-column: 3;
+    grid-row: 1;
+    height: 1.75rem;
+  }
+
+  #sapper .live-status article.graph > div:last-of-type {
+    grid-column: 2 / 4;
+  }
+
+  #sapper main > header p {
+    margin-bottom: 4rem;
+  }
+
+  #sapper .live-status .data {
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 479px) {
+  #sapper nav .logo img {
+    height: 28px;
+  }
+
+  #sapper nav ul a {
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  #sapper main > .f form.r {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #sapper form.r > div {
+    flex: 1;
+  }
+
+  #sapper form.r label {
+    min-width: 0;
+  }
+
+  #sapper dl {
+    grid-template: none / max-content 1fr;
+    grid-auto-flow: row;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+  }
+
+  #sapper dd {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 379px) {
+  #sapper nav .logo img {
+    height: 24px;
+  }
+
+  #sapper nav .container {
+    gap: 0.5rem;
+  }
+
+  #sapper nav ul a {
+    padding: 0;
+    border: 0;
+    font-size: 0.75rem;
+  }
+
+  #sapper main > header + article.up {
+    font-size: 2.125rem;
+  }
+}
+
+/* A phone on its side: the answer stays above the cookie bar. */
+@media (min-width: 560px) and (max-height: 480px) {
+  #sapper nav .container {
+    min-height: 52px;
+  }
+
+  #sapper main > header h1 {
+    margin-top: 0.5rem;
+  }
+
+  #sapper main > header + article.up,
+  #sapper main > header + section h2 {
+    margin-top: 0.125rem;
+    font-size: 2.25rem;
+  }
+
+  #sapper main > header + section:has(.loading) {
+    min-height: 2.3625rem;
+    margin-top: 0.125rem;
+  }
+
+  #sapper main > header p {
+    margin: 0.375rem 0 2.5rem;
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sapper *,
+  #sapper *::before,
+  #sapper *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

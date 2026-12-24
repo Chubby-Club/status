@@ -238,8 +238,8 @@
     var id = consentId()
     var receiptId = uuid()
     if (!id || !receiptId) return
-    // The hub dates a receipt by its arrival, so a resend must never land after a newer choice's
-    // receipt. The saved time names the choice, in this tab or any other (CLUB-12200).
+    // The hub dates a receipt by its arrival, so an old answer is not resent once there is a newer
+    // one: it would land last and read as the current choice. The saved time names the choice, in this tab or any other (CLUB-12200).
     var savedAt = read(SAVED_AT_KEY)
     var resend = function (attempt, left) {
       window.setTimeout(function () {

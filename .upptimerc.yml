@@ -46,15 +46,19 @@ sites:
 
 status-website:
   cname: status.chubbyclub.com
-  logoUrl: https://raw.githubusercontent.com/Chubby-Club/status/master/assets/logo.png
+  # Full addresses on purpose: the site build follows a /path in a link or image and writes a
+  # folder of that name, which then stops the copy of assets/.
+  logoUrl: https://status.chubbyclub.com/brand/lockup.svg
+  faviconSvg: https://status.chubbyclub.com/brand/icon.svg
+  favicon: https://status.chubbyclub.com/logo.png
   name: Chubby Club Status
-  theme: dark
-  introTitle: "Chubby Club status"
+  # The Chubby Club look (CLUB-12200). Colours and type come from @chubby-club/brand; the words
+  # are under i18n below.
+  themeUrl: https://status.chubbyclub.com/brand/status.css
+  introTitle: Live status
   introMessage: Every Chubby Club site, checked every 5 minutes.
   navbar:
-    - title: Status
-      href: /
-    - title: Chubby Club
+    - title: chubbyclub.com
       href: https://chubbyclub.com
   # Cookie choices and visitor reports (CLUB-8944). The script
   # asks first and loads the tracker only after Measurement is allowed. It also
@@ -63,30 +67,6 @@ status-website:
   # site root.
   scripts:
     - src: /consent/visitor-reports.js
-  # Phone layout and keyboard access the Upptime theme lacks (CLUB-12200): the menu fits the
-  # screen, each graph sits beside the site's name instead of behind its numbers, and the 24h to
-  # all buttons take the keyboard. The selectors outrank the theme's scoped ones on purpose.
-  customHeadHtml: |
-    <style>
-      .changed .r input { display: block !important; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
-      .changed .r > div { position: relative; }
-      .changed .r label { display: inline-block; padding: 0.625rem 0; cursor: pointer; }
-      .changed .r input:focus-visible + label { outline: 2px solid currentColor; outline-offset: 2px; }
-      @media (max-width: 559px) {
-        #sapper .container { padding: 0 1.25rem; }
-        #sapper nav { padding: 0; }
-        #sapper nav .container { gap: 1rem; }
-        #sapper nav .container > div { min-width: 0; }
-        #sapper nav .logo { margin-right: 0; white-space: normal; line-height: 1.25; }
-        #sapper nav .logo img { height: 2rem; margin-right: 0.5rem; }
-        #sapper nav ul { flex: none; gap: 1.25rem; }
-        #sapper nav ul a { padding: 1.5rem 0; }
-        #sapper .live-status article.graph { background-size: auto 2.25rem; background-position: top 0.75rem right 1rem; }
-      }
-      @media (max-width: 359px) {
-        #sapper nav .logo img { display: none; }
-      }
-    </style>
   # Staff tool: never in search (CLUB-11161, a5box docs/standards/SEARCH_INDEXING.md).
   # GitHub Pages cannot send an X-Robots-Tag header, so every generated page
   # (index.html and the 404.html fallback that serves the other routes) carries
@@ -94,5 +74,32 @@ status-website:
   metaTags:
     - name: robots
       content: noindex, nofollow
+
+# The page's own words. Upptime also writes allSystemsOperational into README.md, and its README
+# table uses up, down and ms, so those three keep Upptime's defaults.
+i18n:
+  allSystemsOperational: All sites are up
+  activeIncidents: Some sites have a problem
+  activeIncidentSummary: "Started $DATE. Updates: $POSTS"
+  liveStatus: Sites
+  overallUptime: "$UPTIME <small>uptime</small>"
+  averageResponseTime: "$TIME ms <small>response</small>"
+  durationAll: All
+  incidentReport: See updates
+  incidentBack: ← All sites
+  pastIncidents: Past problems
+  incidentOpenedAt: Started
+  incidentClosedAt: Fixed
+  pastIncidentsResolved: "Fixed in $MINUTES minutes. Updates: $POSTS"
+  footer: "[Privacy](https://legal.chubbyclub.com/privacy) [Terms](https://legal.chubbyclub.com/terms) [Powered by Upptime](https://upptime.js.org)"
+  errorTitle: We can't load the status right now
+  errorIntro: This page couldn't reach its data. That doesn't mean a site is down.
+  errorText: Wait a minute, then try again.
+  errorHome: Try again
+
+# The chart on each site's own page. status.css brightens it by 1.6 to make its grey text readable,
+# so these are the brand colours divided by that.
+graphBackgroundColor: "#241b13"
+graphBorderColor: "#7e654c"
 
 # Notifications and issue assignment: https://upptime.js.org/docs/configuration
