@@ -20,3 +20,14 @@ updates:
       - ".github/workflows/governance-security.yml"
       - ".github/workflows/governance-sync.yml"
       - ".github/workflows/secret-scan.yml"
+  # The status service's build tools. It ships no packages of its own.
+  - package-ecosystem: npm
+    directory: /service
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    groups:
+      service-tools:
+        patterns: ['*']

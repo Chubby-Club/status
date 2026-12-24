@@ -1,0 +1,21 @@
+{
+  "name": "chubby-status",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Checks every Chubby Club service each minute and serves status.chubbyclub.com. Runs on Cloudflare.",
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "preview": "node scripts/preview.ts",
+    "types": "wrangler types --include-env --include-runtime",
+    "typecheck": "npm run types && tsc",
+    "test": "node --test test/*.test.ts",
+    "test:pages": "node scripts/page-check.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}
