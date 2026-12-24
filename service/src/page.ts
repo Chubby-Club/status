@@ -260,7 +260,7 @@ function noticeCard(notice: Notice, now: number, titled = false): Html {
     notice.kind === 'maintenance' && notice.to !== null
       ? html`${time(notice.from)} to ${dayKey(notice.from) === dayKey(notice.to) ? html`<time datetime="${new Date(notice.to).toISOString()}">${clock(notice.to)} PT</time>` : time(notice.to)}`
       : null
-  return html`<section class="card ${notice.kind === 'notice' ? 'warn' : 'work'}" aria-label="${notice.title}">
+  return html`<section class="card ${notice.kind === 'notice' ? 'warn' : 'work'}" aria-label="${notice.kind === 'notice' ? 'Notice' : 'Planned work'}: ${notice.title}">
   <p class="eyebrow">${notice.kind === 'notice' ? 'From our team' : active ? 'Planned work, under way' : 'Planned work, coming up'}</p>
   ${!titled && html`<h2>${notice.title}</h2>`}
   ${window && html`<p class="when">${window}</p>`}
