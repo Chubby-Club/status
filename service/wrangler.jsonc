@@ -8,7 +8,8 @@
   "account_id": "b15870f9a17a0150f696ee749ee72453",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "status.chubbyclub.com", "custom_domain": true }],
+  // No `routes` on purpose. status.chubbyclub.com is attached in Cloudflare and a deploy leaves it alone.
+  // Listing it here makes every deploy ask for access to the domain, which the deploy token does not have.
   // Every minute. Each run checks all the services in src/services.ts.
   "triggers": { "crons": ["* * * * *"] },
   "assets": { "directory": "public", "binding": "ASSETS" },
