@@ -56,7 +56,7 @@ status-website:
       href: /
     - title: Chubby Club
       href: https://chubbyclub.com
-  # Cookie choices and Control Station visitor reports (CLUB-8944). The script
+  # Cookie choices and visitor reports (CLUB-8944). The script
   # asks first and loads the tracker only after Measurement is allowed. It also
   # adds its own stylesheet and the footer "Cookie preferences" link; see
   # assets/consent/visitor-reports.js. Files in assets/ are served from the

@@ -9,10 +9,10 @@
  *   (chubby-packages shell TRACKING_BANNER_COPY, disclosure version
  *   tracking-banner-2026-11-27). Only Measurement is offered: it is the one
  *   optional bucket this site uses.
- * - The Control Station tracker loads only after the visitor allows
- *   Measurement, and only on status.chubbyclub.com. It is the pinned v1 with
- *   Subresource Integrity, per website-control-station
- *   docs/analytics-collection.md#website-contract.
+ * - The visit counter loads only after the visitor allows Measurement, and
+ *   only on status.chubbyclub.com. It is the pinned v1 with Subresource
+ *   Integrity, from the collector's public address: this file is public, so it
+ *   never names a staff tool's address (CLUB-12031).
  * - Each saved choice sends one anonymous consent receipt to the hub.
  *
  * The choice stays on this site: it is stored in this origin's localStorage
@@ -28,8 +28,8 @@
 
   var HOST = 'status.chubbyclub.com'
   var TRACKER = {
-    id: 'control-station-analytics',
-    src: 'https://control.rokunana.club/track/v1.js',
+    id: 'cc-visit-counter',
+    src: 'https://collect.chubbyclub.com/track/v1.js',
     integrity: 'sha384-g54UqhteTZ0WJh2DpawNGP8bdsSP7oIxON003TPjkhdMZLVAW4kk7SzJULxfTp4T',
     siteId: 'e103fc0f-2ef5-4451-b000-680e67785b97',
   }
@@ -115,6 +115,7 @@
     return script
   }
 
+  /** The pinned counter listens for this exact event name, so it cannot be renamed here. */
   function announce(granted) {
     try {
       window.dispatchEvent(
