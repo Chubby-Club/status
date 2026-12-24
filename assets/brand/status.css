@@ -693,6 +693,17 @@ html body {
   #sapper .live-status .data {
     font-size: 0.9375rem;
   }
+
+  #sapper dl {
+    grid-template: none / max-content 1fr;
+    grid-auto-flow: row;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+  }
+
+  #sapper dd {
+    font-size: 1rem;
+  }
 }
 
 @media (max-width: 479px) {
@@ -716,17 +727,6 @@ html body {
 
   #sapper form.r label {
     min-width: 0;
-  }
-
-  #sapper dl {
-    grid-template: none / max-content 1fr;
-    grid-auto-flow: row;
-    align-items: baseline;
-    gap: 0.25rem 1.25rem;
-  }
-
-  #sapper dd {
-    font-size: 1rem;
   }
 }
 

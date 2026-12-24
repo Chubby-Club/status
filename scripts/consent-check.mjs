@@ -267,7 +267,10 @@ const scenarios = {
     })
     await v.page.locator('#week').focus()
     await v.page.keyboard.press('ArrowLeft')
-    return fitted && (await v.page.locator('#day').isChecked())
+    const ring = await v.page.evaluate(
+      () => window.getComputedStyle(document.querySelector('label[for="day"]')).outlineStyle
+    )
+    return fitted && ring === 'solid' && (await v.page.locator('#day').isChecked())
   },
   async 'on a phone on its side the answer ends 125px down, and starts at the left edge'(open) {
     const v = await open({ viewport: { width: 667, height: 300 } })
