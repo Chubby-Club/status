@@ -49,7 +49,7 @@ npm run test:pages  # real browsers; the setup is at the top of scripts/page-che
 
 A merge to `master` deploys through the `Status service` workflow and then waits for a check to run. It needs, in the repository's settings:
 
-- the secret `CLOUDFLARE_API_TOKEN` in the `cloudflare` environment, which only `master` can use. Create it under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) with the scope **Specified Workers**, only `chubby-status`, and the role **Editor**. It can then change nothing else in the account. Moving the page to another address needs more, so do that signed in;
+- the secret `CLOUDFLARE_API_TOKEN` in the `cloudflare` environment, which only `master` can use. Create it under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) with the scope **Specified Workers**, only `chubby-status`, and the role **Editor**. It can then change nothing else in the account. That is why the page's address is not in `wrangler.jsonc`: it is attached to the Worker in Cloudflare (Workers, `chubby-status`, Domains), and moving it is done there, signed in;
 - the variables `CLOUDFLARE_ACCOUNT_ID` and `DEPLOY_STATUS_SERVICE` (`true` turns the deploy on).
 
 Without them, someone signed in to Cloudflare runs `npx wrangler login` once and then `npm run deploy` from `master`.
