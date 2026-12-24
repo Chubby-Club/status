@@ -343,6 +343,15 @@ html body {
   outline-offset: 2px;
 }
 
+/* Safari stops matching :focus-visible once an arrow key moves the choice. It does not focus these
+   buttons on a click, so there :focus alone is right. */
+@supports (font: -apple-system-body) {
+  #sapper form.r input:focus + label {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 #sapper .live-status {
   border-top: 1px solid var(--line);
 }
