@@ -1,4 +1,4 @@
 channel=standalone
 check_url=https://raw.githubusercontent.com/Chubby-Club/cursor-agent-starter/main/governance/pack/MANIFEST.json
-starter_version=124
+starter_version=129
 linear_project=a5box
