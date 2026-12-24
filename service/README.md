@@ -26,7 +26,7 @@ Open an issue from one of the [two forms](https://github.com/Chubby-Club/status/
 - **Planned work**: a start and an end in Pacific time and the services it touches. It shows on the page in advance, and problems with those services in that time do not count as outages.
 - **Notice**: a message about a problem. Its title becomes the page's headline until you close the issue.
 
-It is on the page within about a minute. Comments become updates; closing the issue ends it. If something needs correcting, a comment on the issue says what. Only people who can write to this repository can post. The forms need the labels `maintenance` and `notice` to exist; without them the `Status notices` workflow fails and says so.
+It is usually on the page in a minute or two. GitHub runs the workflow that sends it, so it takes longer when GitHub's queue is busy: check the page. Outages themselves never wait for GitHub. Comments become updates; closing the issue ends it. If something needs correcting, a comment on the issue says what. Only people who can write to this repository can post. The forms need the labels `maintenance` and `notice` to exist; without them the `Status notices` workflow fails and says so.
 
 ## Adding or changing a service
 
@@ -47,10 +47,10 @@ npm run test:pages  # real browsers; the setup is at the top of scripts/page-che
 
 ## Deploying
 
-A merge to `master` deploys through the `Status service` workflow and then waits for a check to run. It needs two things in the repository's settings:
+A merge to `master` deploys through the `Status service` workflow and then waits for a check to run. It needs, in the repository's settings:
 
-- the secret `CLOUDFLARE_API_TOKEN` in the `cloudflare` environment, limited to `master`. The token needs only **Workers Scripts: Edit** on our account and **Workers Routes: Edit** and **Zone: Read** on `chubbyclub.com`;
-- the variable `DEPLOY_STATUS_SERVICE` set to `true`.
+- the secret `CLOUDFLARE_API_TOKEN` in the `cloudflare` environment, which only `master` can use. Create it under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) with the scope **Specified Workers**, only `chubby-status`, and the role **Editor**. It can then change nothing else in the account. Moving the page to another address needs more, so do that signed in;
+- the variables `CLOUDFLARE_ACCOUNT_ID` and `DEPLOY_STATUS_SERVICE` (`true` turns the deploy on).
 
 Without them, someone signed in to Cloudflare runs `npx wrangler login` once and then `npm run deploy` from `master`.
 

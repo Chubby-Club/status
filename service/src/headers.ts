@@ -11,9 +11,10 @@ const POLICY = [
   "frame-ancestors 'none'",
 ].join('; ')
 
+/** `no-transform` keeps Cloudflare from adding its own analytics script to the page. */
 export const PAGE_HEADERS = {
   'content-type': 'text/html; charset=utf-8',
-  'cache-control': 'no-cache',
+  'cache-control': 'no-cache, no-transform',
   'content-security-policy': POLICY,
   'strict-transport-security': 'max-age=31536000',
   'x-content-type-options': 'nosniff',
