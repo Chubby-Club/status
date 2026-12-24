@@ -3,7 +3,7 @@ import { PAGE_HEADERS } from './headers.ts'
 import { isNoticesWorkflow, parseNotices } from './notices.ts'
 import { feed, historyPage, home, incidentPage, notFound, servicePage, unavailable } from './page.ts'
 import { SERVICES } from './services.ts'
-import { publicData, STALE_AFTER, type View } from './view.ts'
+import { fitServices, publicData, STALE_AFTER, type View } from './view.ts'
 
 export { StatusKeeper } from './keeper.ts'
 
@@ -62,18 +62,20 @@ const keeper = (env: Env) => env.KEEPER.getByName('main')
  */
 async function loadView(env: Env, ctx: ExecutionContext): Promise<View | null> {
   const cache = caches.default
-  const fresh = 'https://status.chubbyclub.com/__view/fresh'
-  const last = 'https://status.chubbyclub.com/__view/last'
+  // By version, so a deploy never reads a copy with another shape.
+  const copies = `https://status.chubbyclub.com/__view/${env.VERSION.id}`
+  const [fresh, last] = [`${copies}/fresh`, `${copies}/last`]
   const hit = await cache.match(fresh)
-  if (hit) return hit.json<View>()
+  if (hit) return fitServices(await hit.json<View>())
   try {
     const text = await within(keeper(env).view(Date.now()), KEEPER_TIMEOUT_MS)
     const copy = (seconds: number) => new Response(text, { headers: { 'cache-control': `public, max-age=${seconds}` } })
     ctx.waitUntil(Promise.all([cache.put(fresh, copy(env.FRESH_SECONDS)), cache.put(last, copy(86_400))]))
-    return JSON.parse(text) as View
+    return fitServices(JSON.parse(text) as View)
   } catch (error) {
     console.error({ message: 'storage did not answer', error: String(error) })
-    return (await cache.match(last))?.json<View>() ?? null
+    const copy = await cache.match(last)
+    return copy ? fitServices(await copy.json<View>()) : null
   }
 }
 

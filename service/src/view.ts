@@ -48,7 +48,11 @@ export function buildView({ now, state, days, stored, incidents, notices, record
     const tallies = days.map((day) => (day === state.day ? state.tally : stored.get(day))?.[service.slug])
     return {
       slug: service.slug,
-      status: !site ? 'new' : paused.has(service.slug) && !site.ok ? 'maintenance' : site.status,
+      status: !site
+        ? 'new'
+        : paused.has(service.slug) && !site.ok && site.status !== 'down'
+          ? 'maintenance'
+          : site.status,
       since: site?.since ?? now,
       ms: site?.ms ?? 0,
       hours: (site?.hours ?? []).map(([hour, total, n]) => [hour, Math.round(total / n)]),
@@ -59,6 +63,16 @@ export function buildView({ now, state, days, stored, incidents, notices, record
     }
   })
   return { lastRun: state.lastRun, days, sites, incidents, notices, recordsFrom }
+}
+
+/** The view with exactly the services this version knows: during a deploy it can come from another one. */
+export function fitServices(view: View): View {
+  const blank = { status: 'new', since: view.lastRun ?? 0, ms: 0, uptime: null } as const
+  const sites = SERVICES.map(
+    ({ slug }): SiteView =>
+      view.sites.find((s) => s.slug === slug) ?? { ...blank, slug, hours: [], days: view.days.map(() => null) }
+  )
+  return { ...view, sites }
 }
 
 /** The average of the days, so a day with fewer checks counts the same. Never rounds an outage up to 100. */

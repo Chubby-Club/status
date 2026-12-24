@@ -88,6 +88,23 @@ test('a run on a broken connection of ours changes nothing', () => {
   assert.deepEqual(incidents, [])
 })
 
+test('bad checks far apart are not in a row', () => {
+  const { state } = play({ a: '..x' })
+  const late = play({ a: 'x' }, { from: minute(180), state })
+  assert.equal(late.state.sites.a!.status, 'up')
+  assert.deepEqual(late.incidents, [])
+  const next = play({ a: 'x' }, { from: minute(181), state: late.state })
+  assert.equal(next.incidents[0]!.from, minute(180))
+})
+
+test('a service taken off the list leaves its outage at its last check', () => {
+  const { state } = play({ a: '.xxx', b: '....' })
+  const later = play({ b: '..' }, { from: minute(4), state })
+  assert.equal(later.incidents[0]!.to, minute(3))
+  assert.deepEqual(later.state.open, [])
+  assert.deepEqual(Object.keys(later.state.sites), ['b'])
+})
+
 test('an old or repeated run is ignored', () => {
   const { state } = play({ a: '...' })
   const run = { at: minute(1), results: [{ slug: 'a', ok: false, ms: 1, reason: 'network' as const }] }

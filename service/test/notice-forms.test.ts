@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { answers, pacificTime, toNotice, type Issue } from '../scripts/notices.ts'
+import { answers, main, pacificTime, toNotice, type Issue } from '../scripts/notices.ts'
 import { parseNotices, type Notice } from '../src/notices.ts'
 import { SERVICES } from '../src/services.ts'
 import { DAY, HOUR } from '../src/time.ts'
@@ -72,6 +72,8 @@ test('says what to correct', () => {
   assert.match(problem({ Services: 'Google' }), /no service called Google/)
   assert.match(problem({ Services: '' }), /at least one service/)
   assert.match(problem({ Message: '' }), /message is empty/)
+  assert.match(problem({ Message: 'x'.repeat(5_001) }), /message is longer than 5000/)
+  assert.match(String(toNotice(issue({ title: 'x'.repeat(201) }), [], NOW)), /title is longer than 200/)
   assert.match(String(toNotice(issue({ body: null }), [], NOW)), /message is empty/)
 })
 
@@ -90,4 +92,50 @@ test('the forms ask what the script reads, and list every service', () => {
   for (const question of ['Starts', 'Ends']) assert.match(work, new RegExp(`label: ${question}$`, 'm'))
   assert.match(work, /^labels: \[maintenance\]$/m)
   assert.match(notice, /^labels: \[notice\]$/m)
+})
+
+/** Runs the whole script against a pretend GitHub, and returns the notices it sent to the page. */
+async function run(github: (path: string) => [number, unknown] | undefined) {
+  const real = globalThis.fetch
+  let sent: Notice[] | null = null
+  Object.assign(process.env, {
+    REPOSITORY: 'o/r',
+    STATUS_URL: 'https://page.test',
+    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://identity.test/?a=1',
+  })
+  globalThis.fetch = async (input, init) => {
+    const url = String(input)
+    if (url.startsWith('https://identity.test')) return Response.json({ value: 'token' })
+    if (url === 'https://page.test/api/notices') {
+      sent = JSON.parse(String(init!.body))
+      return Response.json({})
+    }
+    const path = url.replace('https://api.github.com/repos/o/r', '')
+    const [status, answer] = github(path) ?? [200, path.startsWith('/issues?labels=maintenance') ? [issue()] : []]
+    return Response.json(answer, { status })
+  }
+  try {
+    await main()
+  } finally {
+    globalThis.fetch = real
+  }
+  return sent as Notice[] | null
+}
+const permission =
+  (status: number, value = '') =>
+  (path: string): [number, unknown] | undefined =>
+    path.startsWith('/collaborators/') ? [status, { permission: value }] : undefined
+
+test('only people who can write here are heard', async () => {
+  assert.equal((await run(permission(200, 'write')))?.length, 1)
+  assert.equal((await run(permission(200, 'read')))?.length, 0)
+  assert.equal((await run(permission(404)))?.length, 0)
+})
+
+test('when GitHub fails, or a label is missing, the page keeps the notices it has', async () => {
+  await assert.rejects(run(permission(502)), /502/)
+  await assert.rejects(
+    run((path) => (path === '/labels/notice' ? [404, {}] : permission(200, 'write')(path))),
+    /404/
+  )
 })

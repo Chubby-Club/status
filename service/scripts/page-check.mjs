@@ -8,7 +8,7 @@
 //
 // Run: npm install --no-save playwright && npx playwright install chromium firefox webkit
 //      npm run test:pages            (all three; SHOTS=dir also saves the first screens)
-//      npm run test:pages -- webkit  (one)
+//      npm run test:pages -- webkit  (one; `webkit 2/3` runs the second third of it)
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { extname } from 'node:path'
@@ -107,6 +107,12 @@ async function visit(browser, options = {}) {
     banner: page.locator('.cc-consent'),
     press: (name) => page.getByRole('button', { name, exact: true }).click(),
     settle: (ms = 1_200) => page.waitForTimeout(ms),
+    /** Moves the page's clock on in one jump. Running through the time instead would also run out the timeout of a request that has only just left. */
+    later: (ms) => page.clock.fastForward(ms),
+    /** Waits for something that must be sent, however slow the machine is. */
+    async sent(count, to = RECEIPTS) {
+      for (let i = 0; i < 100 && log.filter((e) => e.url === to).length < count; i += 1) await page.waitForTimeout(100)
+    },
     visits: () => log.filter((entry) => entry.url === COLLECT).length,
     counters: () => log.filter((entry) => entry.url.startsWith('https://collect.')).length,
     receipts: () => log.filter((e) => e.url === RECEIPTS).map((e) => JSON.parse(e.body).choices.measurement),
@@ -138,13 +144,14 @@ const consent = {
   async '"Allow all" loads the pinned counter and counts one visit'(open) {
     const v = await open()
     await v.press('Allow all')
+    await v.sent(1, COLLECT)
     await v.settle()
     return v.visits() === 1 && v.counters() === 2 && String(v.receipts()) === 'true'
   },
   async 'withdrawing stops the counter at once'(open) {
     const v = await open()
     await v.press('Allow all')
-    await v.settle()
+    await v.sent(1, COLLECT)
     const before = v.visits()
     await v.press('Cookie preferences')
     await v.press('Only necessary')
@@ -174,6 +181,7 @@ const consent = {
   },
   async 'a current yes counts the visit without asking'(open) {
     const v = await open({ stored: choice('accepted', DAY) })
+    await v.sent(1, COLLECT)
     await v.settle()
     return v.visits() === 1 && (await v.banner.count()) === 0
   },
@@ -197,16 +205,17 @@ const consent = {
   async 'a failed receipt is sent again'(open) {
     const v = await open({ receipts: [503] })
     await v.press('Allow all')
-    await v.settle(3_000)
+    await v.sent(2)
     return String(v.receipts()) === 'true,true'
   },
   async 'a failed receipt is dropped once the visitor chooses again'(open) {
     const v = await open({ receipts: [503] })
     await v.press('Allow all')
-    await v.settle(300)
+    await v.sent(1)
     // Pressed from the page: the "Saved" message covers the footer link for two seconds.
     await v.page.evaluate(() => document.querySelector('[data-cc-cookie-choices]').click())
     await v.press('Only necessary')
+    await v.sent(2)
     await v.settle(3_000)
     return String(v.receipts()) === 'true,false'
   },
@@ -240,7 +249,7 @@ const behaviour = {
     const v = await open({ answered: true, clock: true })
     await v.page.locator('a[href="/services/plus"]').focus()
     v.state.scene = 'down'
-    await v.page.clock.runFor(71_000)
+    await v.later(71_000)
     await v.page.getByRole('heading', { name: 'Reservations is down' }).waitFor()
     const focus = await v.page.evaluate(() => document.activeElement.getAttribute('href'))
     const said = await v.page.locator('#live').innerText()
@@ -259,21 +268,21 @@ const behaviour = {
   async 'a page that cannot update says so, and takes it back'(open) {
     const v = await open({ answered: true, clock: true })
     v.state.offline = true
-    await v.page.clock.fastForward(5 * 60_000)
-    for (let i = 0; i < 3; i += 1) {
-      await v.page.clock.runFor(61_000)
-      await v.settle(200)
-    }
-    const warned = await v.page.locator('#offline').isVisible()
+    await v.later(4 * 60_000)
+    await v.settle(500)
+    const early = await v.page.locator('#offline').count()
+    await v.later(2 * 60_000)
+    await v.page.locator('#offline').waitFor()
     v.state.offline = false
-    await v.page.clock.runFor(61_000)
+    await v.settle(500)
+    await v.later(61_000)
     await v.page.locator('#offline').waitFor({ state: 'detached', timeout: 5_000 })
-    return warned && (await heading(v)) === 'Everything is working'
+    return early === 0 && (await heading(v)) === 'Everything is working'
   },
   async 'when the storage fails, an open page says it cannot confirm'(open) {
     const v = await open({ answered: true, clock: true })
     v.state.scene = 'unavailable'
-    await v.page.clock.runFor(71_000)
+    await v.later(71_000)
     await v.page.getByRole('heading', { name: 'We can’t confirm right now' }).waitFor()
     return true
   },
@@ -358,7 +367,6 @@ const PATHS = {
 async function pageFits(open, name, [width, height], scene, path) {
   const v = await open({ viewport: { width, height }, scene, path })
   await v.banner.waitFor()
-  if (SHOTS && path === '/') await v.page.screenshot({ path: `${SHOTS}/${name}-${scene}-${width}x${height}.png` })
   const problems = await v.page.evaluate((zoomed) => {
     const found = []
     const over = document.documentElement.scrollWidth - innerWidth
@@ -377,16 +385,22 @@ async function pageFits(open, name, [width, height], scene, path) {
     }
     return found
   }, height < 300)
-  return [...problems, ...v.errors]
+  const found = [...problems, ...v.errors]
+  // Last: Playwright adds a style of its own for the picture, which the page's policy rightly refuses.
+  if (SHOTS && path === '/') {
+    await v.page.screenshot({ path: `${SHOTS}/${name}-${scene}-${width}x${height}.jpg`, type: 'jpeg', quality: 80 })
+  }
+  return found
 }
 
-const wanted = process.argv.slice(2)
+const wanted = process.argv.slice(2).filter((word) => !word.includes('/'))
+const [part, parts] = (process.argv.find((word) => /^\d\/\d$/.test(word)) ?? '1/1').split('/').map(Number)
 const engines = ['chromium', 'firefox', 'webkit'].filter((name) => !wanted.length || wanted.includes(name))
 await Promise.all(
   engines.map(async (engine) => {
     const browser = await playwright[engine].launch()
     const passed = async (run, open) => ((await run(open, engine)) ? [] : ['failed'])
-    const jobs = [
+    const all = [
       ...Object.entries({ ...consent, ...behaviour }).map(([name, run]) => [name, (open) => passed(run, open)]),
       ...SIZES.flatMap((size) => [
         [`the banner fits ${size.join('x')}`, (open) => bannerFits(open, size)],
@@ -406,6 +420,7 @@ await Promise.all(
         ],
       ]),
     ]
+    const jobs = all.filter((_, i) => i % parts === part - 1)
     // Four at a time keeps the timings honest on a small runner.
     await Promise.all(
       Array.from({ length: 4 }, async () => {

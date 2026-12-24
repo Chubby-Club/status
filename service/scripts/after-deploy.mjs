@@ -1,5 +1,10 @@
-// After a deploy: the page answers, and a check has run since. Usage: node scripts/after-deploy.mjs <address>
+// After a deploy: the new version answers, and a check has run since. Wrangler writes what it deployed to
+// the file in WRANGLER_OUTPUT_FILE_PATH. Usage: node scripts/after-deploy.mjs <address>
+import { readFileSync } from 'node:fs'
+
 const site = process.argv[2]
+const lines = readFileSync(process.env.WRANGLER_OUTPUT_FILE_PATH, 'utf8').trim().split('\n')
+const deployed = lines.map((line) => JSON.parse(line)).findLast((entry) => entry.type === 'deploy').version_id
 const started = Date.now()
 const deadline = started + 4 * 60_000
 
@@ -10,11 +15,13 @@ for (;;) {
     )
     const { ok, secondsSinceCheck, version } = await health.json()
     const checkedAt = Date.now() - secondsSinceCheck * 1_000
-    if (ok && page.ok && checkedAt > started) {
+    if (ok && page.ok && version === deployed && checkedAt > started) {
       console.log(`${site} answers, version ${version}, last check ${secondsSinceCheck} seconds ago`)
       break
     }
-    console.log(`waiting: healthy ${ok}, page ${page.status}, last check ${secondsSinceCheck} seconds ago`)
+    console.log(
+      `waiting: version ${version}, healthy ${ok}, page ${page.status}, last check ${secondsSinceCheck} seconds ago`
+    )
   } catch (error) {
     console.log(`waiting: ${error.message}`)
   }

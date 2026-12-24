@@ -1,9 +1,10 @@
 # Issues labeled `maintenance` or `notice` are staff messages for the status
 # page, and the forms that add those labels are open to everyone because the
-# repository is public. This closes such an issue from anyone who is not an
-# owner, org member or collaborator, and removes the labels. The page itself
-# never shows one: service/scripts/notices.ts checks who can write to the
-# repository. Uses no third-party actions.
+# repository is public. This closes such an issue from anyone who cannot
+# write here, and removes the labels. The page itself
+# never shows one: service/scripts/notices.ts checks the same thing.
+# It asks for the author's permission, because the event calls a private member
+# of our organization a mere contributor. Uses no third-party actions.
 name: Maintenance guard
 on:
   issues:
@@ -14,18 +15,20 @@ concurrency:
 jobs:
   guard:
     if: >-
-      (contains(github.event.issue.labels.*.name, 'maintenance') ||
-      contains(github.event.issue.labels.*.name, 'notice')) &&
-      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+      contains(github.event.issue.labels.*.name, 'maintenance') ||
+      contains(github.event.issue.labels.*.name, 'notice')
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - name: Remove the labels and close the issue
+      - name: Close the issue if its author cannot write here
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
         run: |
+          permission=$(gh api "repos/$GH_REPO/collaborators/$AUTHOR/permission" --jq .permission)
+          case "$permission" in admin | write) exit 0 ;; esac
           gh issue edit "$NUMBER" --remove-label maintenance,notice
           gh issue close "$NUMBER" --reason "not planned" --comment "Only Chubby Club staff can post on the status page, so this issue was closed. To report a problem, open a blank issue instead."

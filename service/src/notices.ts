@@ -21,7 +21,10 @@ export interface Notice {
   updates: NoticeUpdate[]
 }
 
-const MAX_NOTICES = 30
+export const MAX_NOTICES = 30
+export const MAX_UPDATES = 50
+export const MAX_TITLE = 200
+export const MAX_TEXT = 5_000
 
 /** The notices in `input`, or an error that says what is wrong with it. */
 export function parseNotices(input: unknown, slugs: ReadonlySet<string>): Notice[] | string {
@@ -33,14 +36,14 @@ export function parseNotices(input: unknown, slugs: ReadonlySet<string>): Notice
     const { id, kind, title, text, from, to, sites, updates } = item
     if (!Number.isInteger(id)) return 'a notice has no number'
     if (kind !== 'maintenance' && kind !== 'notice') return `#${id}: unknown kind`
-    if (!isText(title, 200) || !title.trim()) return `#${id}: bad title`
-    if (!isText(text, 5_000)) return `#${id}: bad text`
+    if (!isText(title, MAX_TITLE) || !title.trim()) return `#${id}: bad title`
+    if (!isText(text, MAX_TEXT)) return `#${id}: bad text`
     if (!isTime(from) || !(to === null || (isTime(to) && to >= from))) return `#${id}: bad times`
     if (!Array.isArray(sites) || !sites.every((s) => typeof s === 'string' && slugs.has(s))) {
       return `#${id}: unknown service`
     }
-    if (!Array.isArray(updates) || updates.length > 50) return `#${id}: bad updates`
-    if (!updates.every((u) => u && isTime(u.at) && isText(u.text, 5_000))) return `#${id}: bad updates`
+    if (!Array.isArray(updates) || updates.length > MAX_UPDATES) return `#${id}: bad updates`
+    if (!updates.every((u) => u && isTime(u.at) && isText(u.text, MAX_TEXT))) return `#${id}: bad updates`
     notices.push({
       id: id as number,
       kind,

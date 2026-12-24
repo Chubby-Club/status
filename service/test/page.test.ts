@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { ceiling, feed, historyPage, home, incidentPage, notFound, servicePage, unavailable } from '../src/page.ts'
 import { SERVICES } from '../src/services.ts'
 import { duration, HOUR, MINUTE } from '../src/time.ts'
-import { publicData, summarize, uptime } from '../src/view.ts'
+import { fitServices, publicData, summarize, uptime } from '../src/view.ts'
 import { scene, SCENES } from './fixtures.ts'
 
 const NOW = Date.parse('2026-12-24T23:12:00Z')
@@ -48,6 +48,30 @@ test('an outage is said before a notice', () => {
   const { view } = at('down')
   const { notices } = at('notice').view
   assert.equal(summarize({ ...view, notices }, NOW).overall, 'down')
+})
+
+test('planned work does not hide an outage that was already running', () => {
+  const from = NOW - HOUR
+  const work = { id: 9, kind: 'maintenance' as const, title: 'Move', text: '', from, to: NOW + HOUR, updates: [] }
+  const { view } = scene(NOW, {
+    state: ({ sites }) => Object.assign(sites.plus!, { status: 'down', ok: false, since: from - HOUR }),
+    notices: [{ ...work, sites: ['plus'] }],
+  })
+  assert.equal(summarize(view, NOW).title, 'PLUS is down')
+})
+
+test('a view from a version with other services still makes every page', () => {
+  const { view } = at('down-many')
+  const [, ...rest] = view.sites
+  const other = fitServices({ ...view, sites: [...rest, { ...rest[0]!, slug: 'gone', status: 'down' }] })
+  assert.deepEqual(
+    other.sites.map((s) => s.slug),
+    SERVICES.map((s) => s.slug)
+  )
+  assert.equal(other.sites[0]!.status, 'new')
+  assert.match(home(other, NOW), /services are down/)
+  assert.match(servicePage(SERVICES[0]!, other, NOW), /<h1/)
+  assert.equal(publicData(other, NOW).services.length, SERVICES.length)
 })
 
 test('uptime never rounds an outage up to 100%', () => {

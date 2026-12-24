@@ -26,7 +26,7 @@ Open an issue from one of the [two forms](https://github.com/Chubby-Club/status/
 - **Planned work**: a start and an end in Pacific time and the services it touches. It shows on the page in advance, and problems with those services in that time do not count as outages.
 - **Notice**: a message about a problem. Its title becomes the page's headline until you close the issue.
 
-It is on the page within about a minute. Comments become updates; closing the issue ends it. If something needs correcting, a comment on the issue says what. Only people who can write to this repository can post.
+It is on the page within about a minute. Comments become updates; closing the issue ends it. If something needs correcting, a comment on the issue says what. Only people who can write to this repository can post. The forms need the labels `maintenance` and `notice` to exist; without them the `Status notices` workflow fails and says so.
 
 ## Adding or changing a service
 

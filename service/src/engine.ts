@@ -7,6 +7,8 @@
  *   already tried twice), and the outage is dated from the first of them.
  * - It is back after two good runs in a row, dated from the first good one.
  * - Services that go down within ten minutes of each other share one incident.
+ * - Runs are only "in a row" when no more than three minutes lie between them.
+ * - A service taken off the list leaves its outage at its last check.
  * - When our own connection is the problem (`run.blind`), the run says nothing about any service.
  */
 import { dayKey, HOUR, MINUTE } from './time.ts'
@@ -88,6 +90,7 @@ export const RUNS_TO_CONFIRM = 2
 export const RUNS_TO_CALL_SLOW = 3
 export const SLOW_MS = 5_000
 const SAME_INCIDENT = 10 * MINUTE
+const LONGEST_GAP = 3 * MINUTE
 const HOURS_KEPT = 24
 
 export function emptyState(): State {
@@ -110,6 +113,10 @@ export function applyRun(previous: State, run: Run, paused: ReadonlySet<string> 
   }
   state.day = today
   state.firstRun ??= run.at
+  // Nobody watched in between, so what came before the gap confirms nothing.
+  if (state.lastRun !== null && run.at - state.lastRun > LONGEST_GAP) {
+    for (const site of Object.values(state.sites)) site.bad = site.good = site.pace = 0
+  }
   state.lastRun = run.at
 
   for (const result of run.results) {
@@ -133,6 +140,13 @@ export function applyRun(previous: State, run: Run, paused: ReadonlySet<string> 
       tally[0] += 1
       onBad(state, site, tally, result, run.at, changed)
     }
+  }
+
+  const checked = new Set(run.results.map((r) => r.slug))
+  for (const [slug, site] of Object.entries(state.sites)) {
+    if (checked.has(slug)) continue
+    end(state, slug, site.at, changed)
+    delete state.sites[slug]
   }
 
   const incidents = [...changed]
@@ -181,12 +195,7 @@ function onGood(state: State, site: SiteState, result: Result, at: number, chang
     site.since = site.goodSince
     site.good = 0
     site.pace = 0
-    for (const incident of state.open) {
-      const affected = incident.sites.find((s) => s.slug === result.slug && s.to === null)
-      if (!affected) continue
-      affected.to = site.goodSince
-      changed.add(incident)
-    }
+    end(state, result.slug, site.goodSince, changed)
     return
   }
   const slow = result.ms > SLOW_MS
@@ -196,6 +205,16 @@ function onGood(state: State, site: SiteState, result: Result, at: number, chang
     site.status = slow ? 'slow' : 'up'
     site.since = at
     site.pace = 0
+  }
+}
+
+/** Ends the outage of one service, wherever it is open. */
+function end(state: State, slug: string, at: number, changed: Set<Incident>) {
+  for (const incident of state.open) {
+    const affected = incident.sites.find((s) => s.slug === slug && s.to === null)
+    if (!affected) continue
+    affected.to = at
+    changed.add(incident)
   }
 }
 
