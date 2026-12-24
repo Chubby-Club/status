@@ -63,6 +63,30 @@ status-website:
   # site root.
   scripts:
     - src: /consent/visitor-reports.js
+  # Phone layout and keyboard access the Upptime theme lacks (CLUB-12200): the menu fits the
+  # screen, each graph sits beside the site's name instead of behind its numbers, and the 24h to
+  # all buttons take the keyboard. The selectors outrank the theme's scoped ones on purpose.
+  customHeadHtml: |
+    <style>
+      .changed .r input { display: block !important; position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+      .changed .r > div { position: relative; }
+      .changed .r label { display: inline-block; padding: 0.625rem 0; cursor: pointer; }
+      .changed .r input:focus-visible + label { outline: 2px solid currentColor; outline-offset: 2px; }
+      @media (max-width: 559px) {
+        #sapper .container { padding: 0 1.25rem; }
+        #sapper nav { padding: 0; }
+        #sapper nav .container { gap: 1rem; }
+        #sapper nav .container > div { min-width: 0; }
+        #sapper nav .logo { margin-right: 0; white-space: normal; line-height: 1.25; }
+        #sapper nav .logo img { height: 2rem; margin-right: 0.5rem; }
+        #sapper nav ul { flex: none; gap: 1.25rem; }
+        #sapper nav ul a { padding: 1.5rem 0; }
+        #sapper .live-status article.graph { background-size: auto 2.25rem; background-position: top 0.75rem right 1rem; }
+      }
+      @media (max-width: 359px) {
+        #sapper nav .logo img { display: none; }
+      }
+    </style>
   # Staff tool: never in search (CLUB-11161, a5box docs/standards/SEARCH_INDEXING.md).
   # GitHub Pages cannot send an X-Robots-Tag header, so every generated page
   # (index.html and the 404.html fallback that serves the other routes) carries

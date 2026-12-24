@@ -7,7 +7,12 @@
   right: 0;
   bottom: 0;
   box-sizing: border-box;
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  /* Never taller than the screen: at high zoom, or with the choices open, it scrolls inside. */
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
   background: #16191f;
   color: #f2f2f2;
   border-top: 1px solid #2c313a;
@@ -24,9 +29,64 @@
     right: auto;
     bottom: 1rem;
     max-width: 26rem;
-    padding: 1.25rem;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem 1.25rem 0.5rem;
     border: 1px solid #2c313a;
     border-radius: 12px;
+  }
+}
+
+/* A phone on its side: a low bar with the text beside the buttons, so the page title and the
+   status line stay in view above it (CLUB-12200). */
+@media (min-width: 560px) and (max-height: 480px) {
+  .cc-consent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    column-gap: 1.5rem;
+    align-items: start;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    max-height: 100vh;
+    max-height: 100dvh;
+    padding: 0.75rem calc(1rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px))
+      calc(1rem + env(safe-area-inset-left, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .cc-consent .cc-consent-title {
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .cc-consent > p {
+    grid-column: 1;
+    margin-bottom: 0;
+  }
+
+  .cc-consent > .cc-consent-body {
+    grid-row: 2 / span 2;
+  }
+
+  .cc-consent .cc-consent-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .cc-consent > .cc-consent-link {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .cc-consent .cc-consent-choices {
+    grid-column: 1 / -1;
   }
 }
 
@@ -78,7 +138,7 @@ html.cc-consent-open body {
 .cc-consent-button {
   flex: 1 1 0;
   min-height: 48px;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.5rem;
   border: 0;
   border-radius: 8px;
   background: #c4883e;
@@ -95,7 +155,7 @@ html.cc-consent-open body {
 
 .cc-consent-link,
 .cc-cookie-link button {
-  margin: 0.75rem 0 0;
+  margin: 0.25rem 0 0;
   padding: 0.5rem 0;
   min-height: 44px;
   border: 0;
@@ -115,7 +175,7 @@ html.cc-consent-open body {
 }
 
 .cc-consent-choices {
-  margin-top: 0.75rem;
+  margin: 0.75rem 0;
   padding-top: 0.75rem;
   border-top: 1px solid #2c313a;
 }

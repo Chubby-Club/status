@@ -154,11 +154,12 @@
     announce(false)
   }
 
-  /** Saves a choice. Returns false when an Allow could not be stored. */
+  /** Saves and applies a choice. Returns whether it was stored; a refusal applies to this page either way. */
   function save(allowMeasurement) {
     if (!allowMeasurement) {
       withdraw()
-      if (!write(CONSENT_KEY, 'declined')) {
+      var stored = write(CONSENT_KEY, 'declined')
+      if (!stored) {
         // Best effort: never leave a readable acceptance behind.
         var storage = store()
         try {
@@ -167,8 +168,7 @@
           // Nothing more to do: the attribute already denies this page.
         }
       }
-      write(SAVED_AT_KEY, String(Date.now()))
-      return true
+      return write(SAVED_AT_KEY, String(Date.now())) && stored
     }
     if (!write(CONSENT_KEY, 'accepted')) {
       // The tracker requires readable acceptance; without it nothing may send.
@@ -238,6 +238,14 @@
     var id = consentId()
     var receiptId = uuid()
     if (!id || !receiptId) return
+    // The hub dates a receipt by its arrival, so a resend must never land after a newer choice's
+    // receipt. The saved time names the choice, in this tab or any other (CLUB-12200).
+    var savedAt = read(SAVED_AT_KEY)
+    var resend = function (attempt, left) {
+      window.setTimeout(function () {
+        if (read(SAVED_AT_KEY) === savedAt) attempt(left - 1)
+      }, 2000)
+    }
     sha256Hex(disclosureText).then(function (digest) {
       if (!digest) return
       var body = JSON.stringify({
@@ -261,18 +269,10 @@
           })
           .then(
             function (response) {
-              if ((response.status === 429 || response.status >= 500) && left > 0) {
-                window.setTimeout(function () {
-                  attempt(left - 1)
-                }, 2000)
-              }
+              if ((response.status === 429 || response.status >= 500) && left > 0) resend(attempt, left)
             },
             function () {
-              if (left > 0 && window.navigator.onLine !== false) {
-                window.setTimeout(function () {
-                  attempt(left - 1)
-                }, 2000)
-              }
+              if (left > 0 && window.navigator.onLine !== false) resend(attempt, left)
             }
           )
       }

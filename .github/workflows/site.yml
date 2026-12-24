@@ -66,12 +66,29 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           token: ${{ steps.app_token.outputs.token || secrets.GH_PAT || github.token }}
+      # Tried twice: the build asks GitHub's API for the repository and the incidents, and one brief
+      # 503 there used to hold a merged change back until the next daily run (CLUB-12200).
       - name: Generate site
+        id: generate
+        continue-on-error: true
         uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5
         with:
           command: "site"
         env:
           GH_PAT: ${{ steps.app_token.outputs.token || secrets.GH_PAT || github.token }}
+      - name: Clear the failed build
+        if: ${{ steps.generate.outcome == 'failure' }}
+        shell: bash
+        run: |
+          rm -rf ./site
+          sleep 60
+      - name: Generate site, second try
+        if: ${{ steps.generate.outcome == 'failure' }}
+        uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5
+        with:
+          command: "site"
+        env:
+          GH_PAT: ${{ steps.app_token.outputs.token || github.token }}
       - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         name: GitHub Pages Deploy
         with:

@@ -1,0 +1,32 @@
+name: Consent check
+
+# Runs the shipped cookie banner in Chromium and WebKit before merge (CLUB-12200): nothing is sent
+# without a yes, the counter's integrity hash matches the live file, the banner fits every screen,
+# and the site deploy keeps its own concurrency group. See scripts/consent-check.mjs.
+# No path filter, so it can be a required check: a skipped required check never reports.
+on:
+  pull_request:
+
+concurrency:
+  group: consent-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  consent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/consent-check.mjs
