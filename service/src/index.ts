@@ -127,6 +127,8 @@ function htmlPage(request: Request, body: string, status: number): Response {
   const headers = new Headers(PAGE_HEADERS)
   headers.set('vary', 'accept-encoding')
   // Cloudflare leaves a `no-transform` page uncompressed, so ask the runtime to do it.
-  if (/\bgzip\b/.test(request.headers.get('accept-encoding') ?? '')) headers.set('content-encoding', 'gzip')
+  // Cloudflare rewrites `accept-encoding`; what the visitor really sent is in `cf`.
+  const accepts = request.cf?.clientAcceptEncoding ?? request.headers.get('accept-encoding') ?? ''
+  if (/\bgzip\b/.test(String(accepts))) headers.set('content-encoding', 'gzip')
   return new Response(body, { status, headers })
 }

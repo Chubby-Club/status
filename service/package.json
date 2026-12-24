@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=26" },
   "scripts": {
-    "dev": "wrangler dev --test-scheduled",
+    "dev": "wrangler dev --host localhost --test-scheduled",
     "preview": "node scripts/preview.ts",
     "types": "wrangler types --include-env --include-runtime",
     "typecheck": "npm run types && tsc",
