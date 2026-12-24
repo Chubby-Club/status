@@ -12,10 +12,10 @@ Business logic lives once, in the hub. Your app is a client of it: nothing in
 your app should be a single-purpose copy of something the hub does or could do
 for every app.
 
-1. **Never call a business vendor directly.** Rewards (<PARTNER_NAME>), SMS and voice
+1. **Never call a business vendor directly.** Rewards, SMS and voice
    (Twilio), marketing (Iterable, Klaviyo, Resend), payments (Stripe), POS and
-   menus (<PARTNER_NAME>), reservations (SevenRooms), places (Yelp) and NFTs
-   (<PARTNER_NAME>) are reached only through the hub's platform API. No vendor SDK in
+   menus, reservations (SevenRooms), places (Yelp) and NFTs
+   are reached only through the hub's platform API. No vendor SDK in
    `package.json`, no vendor API host or credential in your code or env.
 2. **Never touch the hub database** (see `hub-contracts`).
 3. **Need something the hub cannot do yet?** Ask for it in the hub repo as a

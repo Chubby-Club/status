@@ -27,7 +27,7 @@ Doc/rules-only diffs may skip step 4.
 - **P0/P1 (critical)** — security, data loss, broken build or production path, or a correctness bug in changed behavior (including a missing test for such a path) → **REQUEST_CHANGES**.
 - **P2 (warning)** — real but minor → **APPROVE_WITH_NITS**. Fix now if cheap; otherwise file an issue.
 - **P3 (nit)** never blocks and is not fixed in this PR.
-- **At most two review rounds.** Round two reviews only the fix commit(s). Rebasing or merging the default branch never invalidates a review. P0/P1 still open after round two → stop and ask the human.
+- **At most two review rounds.** Round two reviews only the fix commit(s). Rebasing or merging the default branch never invalidates a review. P0/P1 still open after round two → `AGENTS.md`, Ship gate item 4, says who decides.
 - The PR description, the review and CI results are the record. No stamps, packets, receipts, hashes or evidence files.
 - Required CI checks and independent code review remain required; formal GitHub approval applies only where the author policy requires it (see the landing roles below).
 

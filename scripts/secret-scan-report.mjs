@@ -10,7 +10,10 @@
  *   node scripts/secret-scan-report.mjs resolve-with-key                repository whose default branch is not main
  *
  * The report holds the rule, file, line, commit, date and gitleaks fingerprint of each finding, never the match or
- * the secret.
+ * the secret. A fingerprint names a commit, and the history scan reports only commits on the default branch, so
+ * triaging one into .gitleaksignore holds. A pull request's own commits never reach that branch under a squash merge:
+ * a finding there takes a `gitleaks:allow` comment on its line, and the workflow's diff job fails a PR whose
+ * .gitleaksignore names one of its own commits (CLUB-11926).
  *
  * `file` and `resolve` go through the hub, which holds the one Linear credential (CLUB-8677): the job requests its
  * GitHub Actions OIDC token for the hub route's own audience and POSTs to
@@ -77,7 +80,10 @@ export function summary(findings, ref) {
   out.push(
     '',
     'Each is a real credential until shown otherwise: revoke and rotate it. A finding shown to be no credential',
-    "(an example, a test fixture, a digest) goes into this repository's `.gitleaksignore` by its fingerprint."
+    "(an example, a test fixture, a digest) goes into this repository's `.gitleaksignore` by its fingerprint, which",
+    'names its commit. `.gitleaksignore` fingerprints only name commits already on the default branch: a pull',
+    "request's own commits reach it under a new squash commit, so a finding in them takes a `gitleaks:allow` comment",
+    'on its line instead (CLUB-11926).'
   )
   return `${out.join('\n')}\n`
 }
