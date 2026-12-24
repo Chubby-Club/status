@@ -8,6 +8,7 @@ import { fitServices, publicData, STALE_AFTER, type View } from './view.ts'
 export { StatusKeeper } from './keeper.ts'
 
 const SLUGS: ReadonlySet<string> = new Set(SERVICES.map((s) => s.slug))
+const HOST = 'status.chubbyclub.com'
 const KEEPER_TIMEOUT_MS = 4_000
 
 export default {
@@ -20,6 +21,11 @@ export default {
 
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url)
+    if (url.protocol === 'http:' && url.hostname === HOST) {
+      url.protocol = 'https:'
+      return Response.redirect(url.href, 301)
+    }
+    const page = (body: string, status = 200) => htmlPage(request, body, status)
     if (url.pathname === '/api/notices') return receiveNotices(request, env)
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } })
@@ -117,9 +123,10 @@ async function receiveNotices(request: Request, env: Env): Promise<Response> {
   return Response.json({ ok: true, notices: notices.length })
 }
 
-function page(body: string, status = 200): Response {
-  return new Response(body, {
-    status,
-    headers: PAGE_HEADERS,
-  })
+function htmlPage(request: Request, body: string, status: number): Response {
+  const headers = new Headers(PAGE_HEADERS)
+  headers.set('vary', 'accept-encoding')
+  // Cloudflare leaves a `no-transform` page uncompressed, so ask the runtime to do it.
+  if (/\bgzip\b/.test(request.headers.get('accept-encoding') ?? '')) headers.set('content-encoding', 'gzip')
+  return new Response(body, { status, headers })
 }

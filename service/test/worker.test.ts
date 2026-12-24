@@ -97,3 +97,11 @@ test('a scheduled run checks everything, and an outage reaches the page and ends
   // The history brought over from Upptime is there.
   assert.ok(afterwards.services.every((s) => s.uptimePercent !== null))
 })
+
+test('plain http goes to https, and nothing may alter the page on the way', async () => {
+  const http = await worker.fetch('http://status.chubbyclub.com/history?a=1', { redirect: 'manual' })
+  assert.deepEqual([http.status, http.headers.get('location')], [301, 'https://status.chubbyclub.com/history?a=1'])
+  const page = await get('/', { headers: { 'accept-encoding': 'gzip' } })
+  assert.match(page.headers.get('cache-control') ?? '', /no-transform/)
+  assert.match(await page.text(), /<h1/)
+})
