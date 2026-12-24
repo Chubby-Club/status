@@ -1,15 +1,15 @@
 // Checks the cookie banner and visit counter of status.chubbyclub.com before merge (CLUB-12200).
 //
-// The real scripts, styles and fonts from assets/ run in Chromium and WebKit on a small stand-in page
+// The real scripts, styles and fonts from assets/ run in Chromium, Firefox and WebKit on a small stand-in page
 // served as https://status.chubbyclub.com. Every request is answered here, so no visit is counted
 // and no consent receipt is saved. One thing is read from the live collector: the counter file, to
 // prove the integrity hash in assets/consent/visitor-reports.js still matches what is served.
 //
-// Run: npm install --no-save playwright && npx playwright install chromium webkit
+// Run: npm install --no-save playwright && npx playwright install chromium firefox webkit
 //      node scripts/consent-check.mjs
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { chromium, webkit } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 
 const SITE = 'https://status.chubbyclub.com/'
 const COUNTER = 'https://collect.chubbyclub.com/track/v1.js'
@@ -336,7 +336,7 @@ async function fits(open, [width, height], init) {
 }
 
 await Promise.all(
-  [chromium, webkit].map(async (type) => {
+  [chromium, firefox, webkit].map(async (type) => {
     const browser = await type.launch()
     const jobs = [
       ...Object.entries(scenarios).map(([name, run]) => [name, async (open) => ((await run(open)) ? [] : ['failed'])]),

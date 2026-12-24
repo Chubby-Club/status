@@ -1,6 +1,6 @@
 name: Consent check
 
-# Runs the shipped cookie banner in Chromium and WebKit before merge (CLUB-12200): nothing is sent
+# Runs the shipped cookie banner in Chromium, Firefox and WebKit before merge (CLUB-12200): nothing is sent
 # without a yes, the counter's integrity hash matches the live file, the banner fits every screen,
 # and the site deploy keeps its own concurrency group. See scripts/consent-check.mjs.
 # No path filter, so it can be a required check: a skipped required check never reports.
@@ -28,5 +28,5 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.1
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: node scripts/consent-check.mjs
