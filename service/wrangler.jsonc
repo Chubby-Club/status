@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chubby-status",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // The account that owns the chubbyclub.com zone, pinned so a login with several accounts cannot
+  // deploy elsewhere.
+  "account_id": "b15870f9a17a0150f696ee749ee72453",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "status.chubbyclub.com", "custom_domain": true }],
+  // Every minute. Each run checks all the services in src/services.ts.
+  "triggers": { "crons": ["* * * * *"] },
+  "assets": { "directory": "public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "KEEPER", "class_name": "StatusKeeper" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["StatusKeeper"] }],
+  // How long one location reuses the stored results before it reads them again.
+  "vars": { "FRESH_SECONDS": 15 },
+  "version_metadata": { "binding": "VERSION" },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  }
+}

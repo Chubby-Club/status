@@ -1,0 +1,46 @@
+name: Status notices
+
+# Sends the staff notices (issues labeled `maintenance` or `notice`) to status.chubbyclub.com whenever
+# one changes, and once a day in case a run was missed. The status service accepts them only from this
+# file on the default branch, by GitHub's own signed identity: there is no shared secret. The
+# repository is public, so service/scripts/notices.ts skips anyone who cannot write to it.
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, closed, reopened, deleted]
+  # It runs only this repository's own code from the default branch. The issue's text is read as data,
+  # and only when its author can write here.
+  issue_comment: # zizmor: ignore[dangerous-triggers] never checks out or runs anything from the event
+    types: [created, edited, deleted]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+# One at a time. Each run sends the whole list, so the newest waiting run is the only one that matters.
+concurrency:
+  group: status-notices
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: node service/scripts/notices.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          STATUS_URL: https://status.chubbyclub.com

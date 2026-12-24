@@ -1,0 +1,54 @@
+name: Planned work
+description: Staff only. Announce planned work on status.chubbyclub.com.
+labels: [maintenance]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The title above and the answers below go on the public status page within a minute.
+        Problems with the chosen services during this time do not count as outages.
+        Comments you add later appear as updates. Close the issue to end the work early.
+  - type: textarea
+    attributes:
+      label: Message
+      description: Shown on the page word for word. Say what people can and cannot do.
+      placeholder: Booking a table is off while we move. Tables already booked are safe.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Services
+      description: The services this affects.
+      multiple: true
+      options:
+        - Chubby Club
+        - Join
+        - Sign-in
+        - My account
+        - Reservations
+        - PLUS
+        - Promotions
+        - Events
+        - Verification
+        - Creators Circle
+        - Thank you
+        - Legal
+        - Partners
+        - Partner API
+        - Hub
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Starts
+      description: Pacific time.
+      placeholder: 2026-12-25 2:00 PM
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Ends
+      description: Pacific time.
+      placeholder: 2026-12-25 4:00 PM
+    validations:
+      required: true

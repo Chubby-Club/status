@@ -1,0 +1,105 @@
+name: Status service
+
+# Tests the status service (service/) on every pull request, and deploys it to Cloudflare from the
+# default branch. No path filter, so the checks can be required: a skipped required check never reports.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: status-service-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # workerd is Cloudflare's runtime; its install script only puts the binary in place.
+      - run: npm ci --ignore-scripts && npm rebuild workerd
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx wrangler deploy --dry-run
+
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        part: [1, 2, 3]
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.65.1
+      - run: npx playwright install --with-deps "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - run: npm run test:pages -- "$BROWSER" "$PART/3"
+        env:
+          BROWSER: ${{ matrix.browser }}
+          PART: ${{ matrix.part }}
+          SHOTS: ${{ runner.temp }}/shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: first-screens-${{ matrix.browser }}-${{ matrix.part }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+
+  # Needs the secret CLOUDFLARE_API_TOKEN in the `cloudflare` environment, which only the default branch
+  # can use. The variable turns this on once the secret is there (service/README.md, Deploying).
+  deploy:
+    if: github.event_name == 'push' && vars.DEPLOY_STATUS_SERVICE == 'true'
+    needs: [test, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare
+    permissions:
+      contents: read
+    env:
+      WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployed.ndjson
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts && npm rebuild workerd
+      - run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Check that the new version answers and is checking
+        run: node scripts/after-deploy.mjs https://status.chubbyclub.com

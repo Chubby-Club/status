@@ -1,0 +1,256 @@
+/* Cookie choices banner for status.chubbyclub.com (CLUB-8944). Layout rules: a5box
+   docs/standards/LOGGING_TRACKING_AND_DATA.md §2.2. It never dims or blocks the page. */
+.cc-consent {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  /* Never taller than the screen: at high zoom, or with the choices open, it scrolls inside. */
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
+  background: #1a1714;
+  color: #f5efe0;
+  border-top: 1px solid rgb(232 223 208 / 0.24);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: left;
+  animation: cc-consent-rise 320ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .cc-consent {
+    left: 1rem;
+    right: auto;
+    bottom: 1rem;
+    max-width: 26rem;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem 1.25rem 0.5rem;
+    border: 1px solid rgb(232 223 208 / 0.24);
+    border-radius: 12px;
+  }
+}
+
+/* A phone on its side: a low bar with the text beside the buttons, so the page title and the
+   status line stay in view above it (CLUB-12200). */
+@media (min-width: 560px) and (max-height: 480px) {
+  .cc-consent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    column-gap: 1.5rem;
+    align-items: start;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    max-height: 100vh;
+    max-height: 100dvh;
+    padding: 0.75rem calc(1rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px))
+      calc(1rem + env(safe-area-inset-left, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .cc-consent .cc-consent-title {
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .cc-consent > p {
+    grid-column: 1;
+    margin-bottom: 0;
+  }
+
+  .cc-consent > .cc-consent-body {
+    grid-row: 2 / span 2;
+  }
+
+  .cc-consent > .cc-consent-gpc {
+    grid-column: 1 / -1;
+    margin-top: 0.25rem;
+  }
+
+  .cc-consent .cc-consent-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .cc-consent > .cc-consent-link {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    margin: 0;
+  }
+
+  .cc-consent .cc-consent-choices {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes cc-consent-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-consent {
+    animation: none;
+  }
+}
+
+html.cc-consent-open body {
+  padding-bottom: var(--ck-consent-clearance, 0px);
+}
+
+.cc-consent-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #f5efe0;
+}
+
+.cc-consent-title:focus {
+  outline: none;
+}
+
+.cc-consent p {
+  margin: 0 0 0.75rem;
+}
+
+.cc-consent-gpc {
+  color: #aea99e;
+}
+
+.cc-consent-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.cc-consent-button {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: #a57c52;
+  color: #110f0d;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 359px) {
+  .cc-consent-button {
+    font-size: 0.9375rem;
+  }
+}
+
+.cc-consent-button:hover {
+  background: #c9a27a;
+}
+
+.cc-consent-choices .cc-consent-button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.cc-consent-link,
+.cc-cookie-link button {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cc-consent-button:focus-visible,
+.cc-consent-link:focus-visible,
+.cc-cookie-link button:focus-visible,
+.cc-consent input:focus-visible {
+  outline: 2px solid #e2c97e;
+  outline-offset: 2px;
+}
+
+.cc-consent-choices {
+  margin: 0.75rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgb(232 223 208 / 0.24);
+}
+
+.cc-consent-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cc-consent-row p,
+.cc-consent-row label {
+  margin: 0 0 0.75rem;
+  flex: 1 1 auto;
+}
+
+.cc-consent-row input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0.125rem 0 0;
+  accent-color: #a57c52;
+}
+
+.cc-consent-always {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  color: #aea99e;
+}
+
+.cc-cookie-link button {
+  margin: 0;
+  padding: 0;
+  text-decoration-color: rgb(232 223 208 / 0.24);
+  text-underline-offset: 0.2em;
+}
+
+.cc-consent-live {
+  position: fixed;
+  z-index: 1000;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  max-width: 26rem;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(232 223 208 / 0.24);
+  border-radius: 8px;
+  background: #1a1714;
+  color: #f5efe0;
+  font-size: 1rem;
+}
+
+/* Hidden only visually when empty, so the region stays in the accessibility tree. */
+.cc-consent-live:empty {
+  padding: 0;
+  border: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

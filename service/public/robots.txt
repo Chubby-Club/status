@@ -1,0 +1,18 @@
+# status.chubbyclub.com is a staff tool and stays out of search (CLUB-11161).
+# Crawling is allowed so search engines read each page's
+# <meta name="robots" content="noindex, nofollow">; a page blocked here could
+# still be listed bare from a link. No sitemap on purpose.
+# Training-only crawlers are refused, as on every Chubby Club site.
+
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: Meta-ExternalAgent
+User-agent: cohere-ai
+Disallow: /
