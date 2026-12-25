@@ -18,7 +18,7 @@ import { SCENES } from '../test/fixtures.ts'
 import { render, TYPES } from './preview.ts'
 
 const SITE = 'https://status.chubbyclub.com'
-const COUNTER = 'https://collect.chubbyclub.com/track/v1.js'
+const COUNTER = 'https://collect.chubbyclub.com/track/v5.js'
 const COLLECT = 'https://collect.chubbyclub.com/api/collect'
 const RECEIPTS = 'https://api.chubbyclub.com/api/v1/consent/receipts'
 const PUBLIC = new URL('../public', import.meta.url)
@@ -46,11 +46,12 @@ async function liveCounter() {
 
 const counter = await liveCounter()
 const script = readFileSync(new URL(`${PUBLIC}/consent/visitor-reports.js`), 'utf8')
+const INTEGRITY = `sha384-${createHash('sha384').update(counter).digest('base64')}`
 check(
-  script.match(/integrity: '(sha384-[^']+)'/)?.[1] ===
-    `sha384-${createHash('sha384').update(counter).digest('base64')}`,
+  script.match(/integrity: '(sha384-[^']+)'/)?.[1] === INTEGRITY,
   'the integrity hash matches the live counter file'
 )
+check(!/dispatchEvent|CustomEvent/.test(script), 'a choice is told to the counter by its attribute, never by an event')
 
 /** A visitor. `log` holds every request that left the page for another host. */
 async function visit(browser, options = {}) {
@@ -114,6 +115,12 @@ async function visit(browser, options = {}) {
       for (let i = 0; i < 100 && log.filter((e) => e.url === to).length < count; i += 1) await page.waitForTimeout(100)
     },
     visits: () => log.filter((entry) => entry.url === COLLECT).length,
+    /** The counter's script tag, as the page has it now. */
+    tag: () =>
+      page.evaluate(() => {
+        const node = document.getElementById('cc-visit-counter')
+        return node && { src: node.src, integrity: node.integrity, granted: node.dataset.consentGranted }
+      }),
     counters: () => log.filter((entry) => entry.url.startsWith('https://collect.')).length,
     receipts: () => log.filter((e) => e.url === RECEIPTS).map((e) => JSON.parse(e.body).choices.measurement),
   }
@@ -146,9 +153,11 @@ const consent = {
     await v.press('Allow all')
     await v.sent(1, COLLECT)
     await v.settle()
-    return v.visits() === 1 && v.counters() === 2 && String(v.receipts()) === 'true'
+    const { src, integrity, granted } = await v.tag()
+    const pinned = src === COUNTER && integrity === INTEGRITY && granted === 'true'
+    return pinned && v.visits() === 1 && v.counters() === 2 && String(v.receipts()) === 'true'
   },
-  async 'withdrawing stops the counter at once'(open) {
+  async 'withdrawing stops the counter at once, and a new yes starts it again'(open) {
     const v = await open()
     await v.press('Allow all')
     await v.sent(1, COLLECT)
@@ -157,7 +166,12 @@ const consent = {
     await v.press('Only necessary')
     await v.page.evaluate(() => window.history.pushState({}, '', '/services/join'))
     await v.settle()
-    return before === 1 && v.visits() === 1 && String(v.receipts()) === 'true,false'
+    const stopped = v.visits() === 1 && (await v.tag()).granted === 'false' && String(v.receipts()) === 'true,false'
+    await v.press('Cookie preferences')
+    await v.press('Allow all')
+    await v.sent(2, COLLECT)
+    await v.settle()
+    return before === 1 && stopped && v.visits() === 2 && (await v.tag()).granted === 'true'
   },
   async 'Global Privacy Control: "Allow all" still counts nothing'(open) {
     const v = await open({ init: withGpc })
