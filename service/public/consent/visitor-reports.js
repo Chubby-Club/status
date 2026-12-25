@@ -10,9 +10,10 @@
  *   tracking-banner-2026-11-27). Only Measurement is offered: it is the one
  *   optional bucket this site uses.
  * - The visit counter loads only after the visitor allows Measurement, and
- *   only on status.chubbyclub.com. It is the pinned v1 with Subresource
+ *   only on status.chubbyclub.com. It is the pinned v5 with Subresource
  *   Integrity, from the collector's public address: this file is public, so it
- *   never names a staff tool's address (CLUB-12031).
+ *   never names a staff tool (CLUB-12031). v5 watches data-consent-granted on
+ *   its own script tag, so that attribute is updated on every choice.
  * - Each saved choice sends one anonymous consent receipt to the hub.
  *
  * The choice stays on this site: it is stored in this origin's localStorage
@@ -29,8 +30,8 @@
   var HOST = 'status.chubbyclub.com'
   var TRACKER = {
     id: 'cc-visit-counter',
-    src: 'https://collect.chubbyclub.com/track/v1.js',
-    integrity: 'sha384-g54UqhteTZ0WJh2DpawNGP8bdsSP7oIxON003TPjkhdMZLVAW4kk7SzJULxfTp4T',
+    src: 'https://collect.chubbyclub.com/track/v5.js',
+    integrity: 'sha384-1c16qOss9I/C845MB+nJ+FN3nLIsqGsLeZ+j0e6iRllJM8+OSRGvTToeJLBEL5E6',
     siteId: 'e103fc0f-2ef5-4451-b000-680e67785b97',
   }
   var CONSENT_KEY = 'cb-dashboard-analytics-consent-v1'
@@ -112,24 +113,12 @@
     return script
   }
 
-  /** The pinned counter listens for this exact event name, so it cannot be renamed here. */
-  function announce(granted) {
-    try {
-      window.dispatchEvent(
-        new CustomEvent('control-station:consent', { detail: { consentKey: CONSENT_KEY, granted: granted } })
-      )
-    } catch (error) {
-      // No CustomEvent: the attribute alone still guards every send.
-    }
-  }
-
   /** Loads the tracker, or re-grants the one already on the page. */
   function grant() {
     if (window.location.hostname !== HOST) return
     var existing = trackerScript()
     if (existing) {
       existing.setAttribute('data-consent-granted', 'true')
-      announce(true)
       return
     }
     if (document.getElementById(TRACKER.id)) return
@@ -148,7 +137,6 @@
   function withdraw() {
     var existing = trackerScript()
     if (existing) existing.setAttribute('data-consent-granted', 'false')
-    announce(false)
   }
 
   /** Saves and applies a choice. Returns whether it was stored; a refusal applies to this page either way. */
