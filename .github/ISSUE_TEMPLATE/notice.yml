@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        The title above becomes the headline of the public status page within a minute, so write it for members.
+        The title above becomes the headline of the public status page, so write it for members.
+        That usually takes a minute or two, and longer when GitHub's queue is busy.
         Comments you add later appear as updates. Close the issue when the problem is over.
   - type: textarea
     attributes:
