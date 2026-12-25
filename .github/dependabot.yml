@@ -20,6 +20,8 @@ updates:
       - ".github/workflows/governance-security.yml"
       - ".github/workflows/governance-sync.yml"
       - ".github/workflows/secret-scan.yml"
+      - ".github/workflows/governance-advisories.yml"
+      - ".github/workflows/governance-agent-files.yml"
   # The status service's build tools. It ships no packages of its own.
   - package-ecosystem: npm
     directory: /service

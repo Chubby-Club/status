@@ -1,0 +1,133 @@
+name: Governance advisories
+
+# CLUB-11966 (req-30865): a change can't add a high or critical dependency advisory. Installed and owned by
+# governance (cursor-agent-starter); edit it there, not here.
+#
+# scripts/dependency-advisories.mjs runs `npm audit --package-lock-only` beside every package-lock.json and
+# `pnpm audit` on an isolated copy of every pnpm-lock.yaml (CLUB-11970), at the change and at its base (a sparse
+# checkout of the lockfiles and manifests alone), and fails only on an advisory the change adds: a pull request against
+# its base, a merge-queue group against the queue's base, a push to main against the commit before it. Where a
+# pnpm-lock.yaml is tracked, the job installs the pnpm the root package.json's packageManager names.
+# An advisory published against dependencies main already ships fails no change (a5box CLUB-11874); the hub's Upkeep
+# ledger reads every open Dependabot alert in the organization daily and routes it as work (a5box CLUB-9850,
+# CLUB-9851). So the check passes on the day a repository adopts it, and needs no baseline. An audit that can't
+# finish fails the check. governance/advisories-allow.json (the repository's own) allows a named GHSA id with a
+# reason until its expiry date.
+#
+# GitHub's dependency review (actions/dependency-review-action) runs too, on a pull request, where the repository has
+# it: public repositories, and private ones with GitHub Code Security. A probe of the dependency-graph compare API
+# decides; where it answers 403 the step is skipped with a notice and the audit diff is the gate.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: governance-advisories-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  advisories:
+    name: governance-advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A pull request's merge commit and its first parent, the base it was merged onto.
+          fetch-depth: 2
+
+      - name: Find the base
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A pull request's base is its merge commit's first parent: pull_request.base.sha can lag a base that moved.
+          if [ "$EVENT" = pull_request ] && parent="$(git rev-parse --verify --quiet 'HEAD^1')"; then
+            BASE_SHA="$parent"
+          fi
+          if [ -f scripts/dependency-advisories.mjs ] && [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          elif [ ! -f scripts/dependency-advisories.mjs ]; then
+            echo "::notice::scripts/dependency-advisories.mjs is not installed here. Nothing to check."
+          else
+            echo "::notice::No base commit to compare with (a new branch). Nothing to check."
+          fi
+
+      # The base's lockfiles and manifests only: enough for a lockfile-only audit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.base.outputs.sha != ''
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: .governance-advisories-base
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            package-lock.json
+            pnpm-lock.yaml
+            package.json
+            .npmrc
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.base.outputs.sha != ''
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      # pnpm reads the lockfile alone, so the version packageManager pins is the one that wrote it. npm checks the
+      # package's registry integrity; nothing is installed when no pnpm-lock.yaml is tracked. The install runs outside
+      # the checkout, so the repository's .npmrc (a private registry, a token variable unset here) stays out of it.
+      - name: Set up pnpm
+        if: steps.base.outputs.sha != ''
+        run: |
+          version="$(node scripts/dependency-advisories.mjs pnpm-version)"
+          if [ -n "$version" ]; then
+            cd "$RUNNER_TEMP"
+            npm install --global --no-audit --no-fund "pnpm@$version"
+            echo "pnpm $(pnpm --version) audits pnpm-lock.yaml."
+          fi
+
+      - name: Fail on advisories this change adds (npm and pnpm audit)
+        if: steps.base.outputs.sha != ''
+        run: |
+          set +e
+          node scripts/dependency-advisories.mjs diff --base .governance-advisories-base --head . > "$RUNNER_TEMP/advisories.md"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/advisories.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/advisories.md"
+          exit "$status"
+
+      - name: Check whether GitHub dependency review is available
+        id: review
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.base.outputs.sha != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # gh reads the token from GH_TOKEN, so it never sits on a command line. BASE_SHA is pull_request.base.sha.
+          if gh api --silent "repos/${REPOSITORY}/dependency-graph/compare/${BASE_SHA}...${HEAD_SHA}" 2> "$RUNNER_TEMP/review-probe.txt"; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "allow=$(node scripts/dependency-advisories.mjs allow-ghsas)" >> "$GITHUB_OUTPUT"
+          else
+            reason="$(head -c 200 "$RUNNER_TEMP/review-probe.txt" | tr '\r\n' '  ')"
+            echo "::notice::GitHub dependency review is not available here (${reason}; a private repository needs GitHub Code Security). The audit diff above is the gate."
+          fi
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: ${{ !cancelled() && steps.review.outputs.available == 'true' }}
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+          allow-ghsas: ${{ steps.review.outputs.allow }}
+          comment-summary-in-pr: never
+          show-openssf-scorecard: false

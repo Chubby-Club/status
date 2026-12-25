@@ -33,7 +33,7 @@ and Claude Code sessions keep the model the operator chose.
 implementer: Grok or Composer implements → AUDIT; Opus or Fable implements →
 REVIEW-GROK (or REVIEW-2). The `reviewer` applies one contract to every change;
 SECURITY is an optional escalation for danger-zone changes, which still need
-human code-owner approval.
+code-owner approval, subject to the coordinator waivers in `AGENTS.md`.
 
 **Retired (do not pin):** `gpt-5.6-terra-*`, retired Fable 5.0 slugs
 (`claude-fable-5-thinking-*`) and Fable `low` efforts. Pin Fable 5.1 only as
