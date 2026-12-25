@@ -39,11 +39,3 @@ Model Registry there.
 1. Document the rule in your repo's AI workflow / standards doc when present
 2. If the rule relates to existing tools, add cross-references in both directions
 3. Verify `alwaysApply` vs `globs` is set correctly — over-broad rules waste context
-
-## Validation
-
-Before finishing, confirm:
-- [ ] New subagents use a Model Registry slug from `project-orchestration.mdc`
-- [ ] The new tool appears in the decision / pin table with a **concrete** trigger
-- [ ] Any related rules have cross-references added
-- [ ] The trigger is specific (not "use proactively" — state the exact condition)

@@ -1,5 +1,6 @@
 # Written by the governance installer: the code files it installs. Prettier leaves them as installed,
 # so they keep matching governance/INSTALLATION.json. Re-run the installer instead of editing this file.
+**/scripts/agent-files-check.mjs
 **/scripts/agent-hooks/pre-tool-use.mjs
 **/scripts/agent-hooks/snapshot-guard.mjs
 **/scripts/audit-fix-class.mjs
@@ -12,6 +13,7 @@
 **/scripts/audit-session-fail-closed.mjs
 **/scripts/audit-workflow-security.mjs
 **/scripts/ci/apply-review-ruleset.mjs
+**/scripts/dependency-advisories.mjs
 **/scripts/docs-check.mjs
 **/scripts/format-adopt.mjs
 **/scripts/format-after-edit.mjs
@@ -39,6 +41,7 @@
 **/scripts/prettier-sync-pr.mjs
 **/scripts/readme-sync.mjs
 **/scripts/satellite-preflight.mjs
+**/scripts/secret-scan-hook.mjs
 **/scripts/secret-scan-report.mjs
 **/scripts/verify-governance-ci.mjs
 **/scripts/verify-managed-install.mjs

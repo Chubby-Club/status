@@ -110,4 +110,21 @@ The repository must allow auto-merge. A new repository gets updates once it is a
 
 A repository on an updater from before CLUB-4231 needs one install to switch to this flow.
 
+### Changes to protected agent files
+
+Sandboxed workers can't write `.claude/`, `.vscode/`, `.idea/` or `.mcp.json`. After a change to one of them merges, every older open branch that conflicts with the default branch needs a merge the operator clears. So when a pull request adds, changes or deletes one, the `governance-agent-files` check merges every open pull request with the result in a trial. It passes, with a notice naming the paths, when none would be stranded: able to take the branch as it is now, but afterwards in conflict with protected files to write. Otherwise it fails and names them.
+
+- Every open pull request into the same branch counts, whatever its age, and so do those stacked on one. Only `bot/governance-bump` is left out, while it has no commit but the updater's, since the updater rebuilds it. Other bots' branches count. Pull request text is never read.
+- An open branch without a pull request isn't seen.
+- The answer is for the moment the check runs. Re-run it before merging when pull requests were opened or pushed to since. A pull request that is clean now is still stranded if a later change conflicts with it, so update the open ones ("Update branch") once the protected change has merged.
+- When it can't list or fetch the pull requests, or 100 or more are open, it fails as if one were stranded.
+
+To pass it then:
+
+1. Review the paths, and land or close the pull requests it names where you can, then re-run it.
+2. For any that stay open, with the changes committed, run `node scripts/agent-files-check.mjs acknowledge --base origin/main --reviewed-by NAME --reason TEXT`.
+3. Commit `governance/agent-files-ack.json` in the same pull request.
+
+The record holds each path's content before and after, so it passes that change only; if the branch's side moves, write it again. When the default branch changed one of the same files, `acknowledge` says so: redo the change on a new branch from it. The file holds one record, so when two pull requests each carry one, the second to land conflicts there: keep either side and write it again. For the rolling `bot/governance-bump` pull request, don't commit to its branch: add `--head origin/bot/governance-bump`, land the record in its own pull request, then use "Update branch" (the merge option) on the rolling one. Auto-merge waits only for the checks the repository's branch rules require.
+
 Sources: [Claude Code memory](https://code.claude.com/docs/en/memory), [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [Claude Code hooks](https://code.claude.com/docs/en/hooks), [Codex instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Codex hooks](https://learn.chatgpt.com/docs/hooks), [Cursor skills](https://cursor.com/docs/skills), [Cursor subagents](https://cursor.com/docs/context/subagents), [Claude Code skills](https://code.claude.com/docs/en/skills), [Codex subagents](https://developers.openai.com/codex/subagents).

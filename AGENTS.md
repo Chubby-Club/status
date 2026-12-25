@@ -20,14 +20,14 @@ These rules apply to every coding agent (Cursor, Codex, Claude Code) and to huma
    - P0/P1, "critical" (security, data loss, broken build or production path, or a correctness bug in changed behavior) → REQUEST_CHANGES.
    - P2, "warning" (real but minor) → APPROVE_WITH_NITS. Fix now if cheap; otherwise file an issue.
    - P3, "nit" never blocks and isn't fixed in this change.
-4. At most two review rounds. Round two reviews only the fix. Rebasing or merging the default branch doesn't invalidate a review. If P0/P1 findings remain after round two, stop and ask the human.
+4. At most two review rounds. Round two reviews only the fix. Rebasing or merging the default branch doesn't invalidate a review. If P0/P1 findings remain after round two: in coordinator-managed repositories the Coordinator chat decides on another round, never the operator, and after four counted rounds you park or split the change and file the findings; elsewhere, stop and ask the human.
 5. Open the PR with the repository's template, or with the sections `## Summary`, `## Edge cases enumerated`, `## Live verification` and `## Rollback notes`. The PR description, the review and CI results are the record. Don't create stamps, review packets, receipts, hashes or evidence files.
 6. Required CI checks and independent code review remain required. Fleet/admin-authored PRs need no formal GitHub approval; developer PRs need human admin approval unless an existing configured waiver applies: the coordinator's `[landing] trusted_authors` (treated like admins) or `agent_review_counts` (the canonical owner agent's eligible `ready_to_land` counts as the approval). In coordinator-managed repositories, triage once and report `ready_to_land` for the exact head; the coordinator labels the hub for Aviator and squash-merges other managed repositories. The manual-review exception is its own repository and configured `review_repos`: the operator or an existing Claude Code session independently reviews and manually lands them, with no extra formal Admins approving review. Agents do not label or merge themselves. Elsewhere, land through the repository's normal process.
 
 ## Done and stop
 
 - Done means: PR open, CI green, no open P0/P1 findings, description complete, and `ready_to_land` reported where a coordinator lands. Report and stop. Runtime, device or data acceptance a merge doesn't cover is separate work.
-- Stop and ask the human when the scope grows beyond the issue, two review rounds didn't converge, the same check still fails after the escalation hand-off below, a blocker is outside this repository, a destructive or irreversible action is needed, or a product or design decision is needed.
+- Stop and ask the human when the scope grows beyond the issue, the review rounds didn't converge and Ship gate item 4 sends it to the human, the same check still fails after the escalation hand-off below, a blocker is outside this repository, a destructive or irreversible action is needed, or a product or design decision is needed.
 - A summary of open findings and next steps is a valid final state. Don't start work that wasn't asked for.
 
 ## Cost discipline

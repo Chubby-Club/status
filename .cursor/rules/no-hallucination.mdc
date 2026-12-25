@@ -22,7 +22,3 @@ source in the same turn. Memory and analogy to similar tools are not sources.
 | Package version | `npm view <pkg> version` or the installed `package.json` |
 
 Can't verify? Say so and suggest the verification command instead of a guess.
-Wrong is worse than "I don't know".
-
-Self-check every code-producing turn: anything unverified in your output —
-verify it now or rewrite it.

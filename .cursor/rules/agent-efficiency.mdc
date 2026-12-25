@@ -18,4 +18,5 @@ alwaysApply: true
    investigate; no re-review of unchanged code.
 5. **Communicate briefly.** Short updates; end with what's done, open and blocked.
 
-Posting checkpoints to Linear or another service requires user authorization.
+Post progress, check results and root causes on the change's own tracking issue
+without asking. Posting to any other service requires user authorization.

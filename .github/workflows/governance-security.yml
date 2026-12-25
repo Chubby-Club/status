@@ -39,6 +39,15 @@ jobs:
         if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
         with:
           python-version: '3.14.11'
+      # CLUB-11971: the linter downloads, keyed on the script that pins their versions and SHA-256s. The script uses
+      # a restored file only when it passes its pinned checksum, so a hit makes no network call and a poisoned file
+      # is downloaded again. A pull_request run reads only caches its own PR or the default branch wrote.
+      - name: Restore the linter downloads
+        if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/workflow-linters/downloads
+          key: workflow-linters-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/install-workflow-linters.sh') }}
       - name: Install actionlint and zizmor (pinned, checksum-verified)
         if: ${{ hashFiles('scripts/audit-workflow-security.mjs') != '' }}
         run: bash scripts/install-workflow-linters.sh

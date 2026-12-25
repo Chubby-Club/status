@@ -9,13 +9,15 @@ useDefault = true
 
 # governance/INSTALLATION.json records the SHA-256 of every governed file. Installers before CLUB-8157 wrote each as
 # bare hex, which generic-api-key or sentry-access-token reads as a token when the path names credentials, secrets
-# or sentry, so the history scan would report every such digest. This allows only a line that is exactly one
-# "<path>": "<64 lowercase hex>" pair in that one file, and only for those two rules: any other value, file or
-# rule still reports. It replaces the per-version digest lists repositories kept (CLUB-4295, CLUB-8157).
+# or sentry, so the history scan would report every such digest. A satellite's .satellite/initialization.json
+# records its seed files the same way, bare hex, and is rewritten on every seed update (CLUB-11886). This allows only
+# a line that is exactly one "<key>": "<64 lowercase hex>" pair in those two files, and only for those two rules:
+# any other value, file or rule still reports. It replaces the per-version digest lists and per-commit
+# .gitleaksignore entries repositories kept (CLUB-4295, CLUB-8157, CLUB-11886).
 [[allowlists]]
-description = "Governance content digests in governance/INSTALLATION.json"
+description = "Content digests in governance/INSTALLATION.json and .satellite/initialization.json"
 targetRules = ["generic-api-key", "sentry-access-token"]
 condition = "AND"
-paths = ['''^governance/INSTALLATION\.json$''']
+paths = ['''^governance/INSTALLATION\.json$''', '''^\.satellite/initialization\.json$''']
 regexTarget = "line"
 regexes = ['''^\s*"[^"\s]+": "[0-9a-f]{64}",?\s*$''']

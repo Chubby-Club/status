@@ -1,0 +1,68 @@
+name: Governance agent files
+
+# CLUB-12116: a pull request that adds, changes or deletes a file sandboxed workers can't write (.claude/, .vscode/,
+# .idea/, .mcp.json) says so before it merges: afterwards every older open branch that conflicts with the default
+# branch needs a merge the operator clears. Installed and owned by governance (cursor-agent-starter); edit it there, not here.
+#
+# scripts/agent-files-check.mjs compares the pull request's merge commit with its first parent, the base it was merged
+# onto. It passes a protected change when trial merges show that no open pull request would be stranded, with a notice
+# naming the paths; otherwise only when governance/agent-files-ack.json acknowledges exactly those paths and contents.
+# The answer is for the moment it runs: re-run the job before merging when pull requests were opened since. It has its
+# own workflow because a repository with project patches may run its own governance-sync workflow without the
+# installer's verifier (club-waitlist does), and those are the repositories that adopt by hand.
+on:
+  pull_request:
+    # `edited` covers a new base branch: the answer depends on what the pull request merges into.
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: governance-agent-files-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  agent-files:
+    name: governance-agent-files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # to list the open pull requests the change could strand
+    steps:
+      # A group can hold several pull requests, each with its own acknowledgement.
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "::notice::Each pull request in this group was checked on its own."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          # The merge commit and its parents: the base, then the pull request's head.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Fail on a change to protected agent files that strands an open pull request, unless acknowledged
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+          # Read-only, used only when a protected path changed: to list the open pull requests and fetch their heads.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # On any commit but the pull request's merge, the first parent is not its base.
+          if [ "$(git rev-parse --verify --quiet 'HEAD^2')" != "$HEAD_SHA" ]; then
+            echo "::error::The checkout is not this pull request's merge commit, so its base can't be read."
+            exit 1
+          fi
+          node scripts/agent-files-check.mjs check --base 'HEAD^1' --head HEAD \
+            --repo "$REPOSITORY" --branch "$BASE_REF" --pull "$NUMBER"
